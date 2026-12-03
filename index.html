@@ -31,7 +31,7 @@
 
     <main class="main">
       <header class="topbar">
-        <button class="mobile-brand" id="menuToggle">☰ <strong>Schulplaner</strong></button>
+        <button class="mobile-brand" id="menuToggle"><span class="menu-icon">☰</span> <strong>Schulplaner</strong></button>
         <div class="topbar-spacer"></div>
         <button class="theme-toggle" id="themeToggle" aria-label="Darstellung wechseln">☀️ <span>Hell</span></button>
         <button class="profile-button" id="profileButton"><span class="profile-dot"></span> Profil</button>
@@ -40,8 +40,8 @@
       <section class="page active" id="page-dashboard">
         <div class="welcome-row"><div><p class="eyebrow" id="todayLabel">DEIN SCHULTAG</p><h1>Hey <span id="welcomeName">du</span> 👋</h1><p class="muted">Hier ist dein Überblick für heute.</p></div><div class="date-card"><span>HEUTE</span><strong id="dateText">—</strong></div></div>
         <div class="stats-grid">
-          <article class="stat-card"><span class="stat-icon blue">▤</span><div><small>Noten eingetragen</small><strong id="gradeCount">0</strong></div></article>
-          <article class="stat-card"><span class="stat-icon violet">▦</span><div><small>Fächer im Plan</small><strong id="subjectCount">0</strong></div></article>
+          <article class="stat-card stat-card-link" data-goto="grades" role="button" tabindex="0" aria-label="Zu den Noten wechseln"><span class="stat-icon blue">▤</span><div><small>Noten eingetragen</small><strong id="gradeCount">0</strong></div></article>
+          <article class="stat-card stat-card-link" data-goto="timetable" role="button" tabindex="0" aria-label="Zum Stundenplan wechseln"><span class="stat-icon violet">▦</span><div><small>Fächer im Plan</small><strong id="subjectCount">0</strong></div></article>
           <article class="stat-card"><span class="stat-icon orange">◷</span><div><small>Nächste Probe</small><strong id="nextExam">—</strong></div></article>
         </div>
         <div class="dashboard-grid">
