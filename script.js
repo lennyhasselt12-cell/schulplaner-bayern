@@ -280,7 +280,7 @@ function ensureSubjects(){
 ensureSubjects();
 
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
-document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.goto)));
+document.querySelectorAll("[data-goto]").forEach(b=>{b.addEventListener("click",()=>go(b.dataset.goto));if(b.getAttribute("role")==="button")b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(b.dataset.goto)}})});
 document.getElementById("profileButton").onclick=()=>go("profile");
 document.getElementById("signInButton").onclick=()=>signInOrUp("signin");
 document.getElementById("signUpButton").onclick=()=>signInOrUp("signup");
