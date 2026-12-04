@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b35">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Schulplaner">
+  <meta name="apple-mobile-web-app-title" content="SchulPilot">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Schulplaner</title>
+  <title>SchulPilot</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">S</span><div><strong>Schulplaner</strong><small>Dein Schulalltag. Im Griff.</small></div></div>
+      <div class="brand"><span class="brand-mark">S</span><div><strong>SchulPilot</strong><small>Dein Schulalltag. Im Griff.</small></div></div>
       <nav aria-label="Hauptnavigation">
         <button class="nav-item active" data-page="dashboard">⌂ <span>Übersicht</span></button>
         <button class="nav-item" data-page="grades">▤ <span>Noten</span></button>
@@ -31,7 +31,7 @@
 
     <main class="main">
       <header class="topbar">
-        <button class="mobile-brand" id="menuToggle"><span class="menu-icon">☰</span> <strong>Schulplaner</strong></button>
+        <button class="mobile-brand" id="menuToggle"><span class="menu-icon">☰</span> <strong>SchulPilot</strong></button>
         <div class="topbar-spacer"></div>
         <button class="theme-toggle" id="themeToggle" aria-label="Darstellung wechseln">☀️ <span>Hell</span></button>
         <button class="profile-button" id="profileButton"><span class="profile-dot"></span> Profil</button>
@@ -54,7 +54,7 @@
       <section class="page" id="page-grades">
         <div class="page-heading"><div><p class="eyebrow">LEISTUNGEN</p><h1>Deine Noten</h1><p class="muted">Trage deine Noten ein und behalte deinen Schnitt im Blick.</p></div></div>
         <div class="content-grid">
-          <article class="panel"><h2>Note hinzufügen</h2><form id="gradeForm" class="form-grid"><label>Fach<input id="gradeSubject" required placeholder="z. B. Mathe"></label><label>Note<select id="gradeValue" required><option value="">Auswählen</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Art<select id="gradeType"><option>Mündlich</option><option>Schulaufgabe</option><option>Stegreifaufgabe</option><option>Projekt</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Note speichern</button></form></article>
+          <article class="panel"><h2>Note hinzufügen</h2><form id="gradeForm" class="form-grid"><label>Fach<input id="gradeSubject" required placeholder="z. B. Mathe"></label><label>Note<select id="gradeValue" required><option value="">Auswählen</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Art<select id="gradeType"><option>Mündlich</option><option>Ex</option><option>Schulaufgabe</option><option>Projekt</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Note speichern</button></form></article>
           <article class="panel average-panel"><p class="eyebrow">DEIN DURCHSCHNITT</p><div class="average" id="average">—</div><p class="muted">Ein einfacher Durchschnitt aller eingetragenen Noten.</p><small>Keine offizielle Zeugnis- oder Abschlussprognose.</small></article>
         </div>
         <article class="panel table-panel"><div class="panel-heading"><h2>Notenspiegel</h2><span class="count-pill" id="gradeTotal">0 Einträge</span></div><div class="table-wrap"><table><thead><tr><th>Fach</th><th>Note</th><th>Art</th><th></th></tr></thead><tbody id="gradeRows"><tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr></tbody></table></div></article>
@@ -96,7 +96,7 @@
 
       <section class="page" id="page-exams">
         <div class="page-heading"><div><p class="eyebrow">NICHTS VERGESSEN</p><h1>Proben & Termine</h1><p class="muted">Plane Klassenarbeiten, Tests und wichtige Abgaben.</p></div></div>
-        <article class="panel"><h2>Termin hinzufügen</h2><form id="examForm" class="form-grid"><label>Fach / Titel<input id="examTitle" required placeholder="z. B. Mathe – Brüche"></label><label>Datum<input id="examDate" type="date" required></label><label>Art<select id="examType"><option>Probe / Schulaufgabe</option><option>Test</option><option>Abgabe</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Termin speichern</button></form></article>
+        <article class="panel"><h2>Termin hinzufügen</h2><form id="examForm" class="form-grid"><label>Fach / Titel<input id="examTitle" required placeholder="z. B. Mathe – Brüche"></label><label>Datum<input id="examDate" type="date" required></label><label>Art<select id="examType"><option>Schulaufgabe</option><option>Ex</option><option>Abgabe</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Termin speichern</button></form></article>
         <article class="panel"><h2>Deine Termine</h2><div id="examList" class="list-stack empty-state">Noch keine Termine eingetragen.</div></article>
         <p class="muted small-note">Diese Vorschau zeigt Termine in der App. Echte Push-Erinnerungen richten wir später ein.</p>
       </section>
@@ -159,7 +159,7 @@
             <button class="danger-button" type="button" id="signOutButton" hidden>Abmelden</button>
           </div>
           <hr class="panel-divider">
-          <h2>Profil bearbeiten</h2><form id="profileForm" class="form-grid"><label>Vorname<input id="firstName" required maxlength="40"></label><label>Nachname<input id="lastName" required maxlength="40"></label><label>Schule<input id="school" required maxlength="80" placeholder="Hier deine Schule eintragen"></label><label>Klasse<input id="className" required maxlength="20" placeholder="z. B. 8a"></label><label>Schulart<select id="schoolType"><option>Mittelschule</option><option>Realschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Andere</option></select></label><label>Angestrebter Abschluss<select id="targetDegree"><option>Noch offen</option><option>Erfolgreicher Abschluss der Mittelschule (9. Klasse)</option><option>Qualifizierender Abschluss der Mittelschule (Quali)</option><option>Mittlerer Schulabschluss an der Mittelschule (M-Zug / Vorbereitungsklasse)</option><option>Mittlere Reife an der Realschule</option><option>Mittlerer Schulabschluss an der Wirtschaftsschule</option><option>Mittlerer Schulabschluss über die Berufsschule (Quabi)</option><option>Mittlerer Schulabschluss über eine Berufsfachschule</option><option>Fachschulreife</option><option>Fachhochschulreife (Fachabitur)</option><option>Fachgebundene Hochschulreife</option><option>Allgemeine Hochschulreife (Abitur)</option><option>Förderschulabschluss</option><option>Beruflicher Ausbildungsabschluss</option><option>Anderer Abschluss</option></select></label><button class="primary-button" type="submit">Profil speichern</button></form><p class="muted small-note">Dein Profil wird zusammen mit deinen Planerdaten gespeichert.</p><button class="danger-button" id="resetButton">Alle Planerdaten zurücksetzen</button></article>
+          <h2>Profil bearbeiten</h2><form id="profileForm" class="form-grid"><label>Vorname<input id="firstName" required maxlength="40"></label><label>Nachname<input id="lastName" required maxlength="40"></label><label>Schule<input id="school" required maxlength="80" placeholder="Name deiner Schule"></label><label>Klasse<input id="className" required maxlength="20" placeholder="z. B. 8a"></label><label>Bundesland<select id="bundesland" required><option value="">Bundesland auswählen</option><option>Baden-Württemberg</option><option>Bayern</option><option>Berlin</option><option>Brandenburg</option><option>Bremen</option><option>Hamburg</option><option>Hessen</option><option>Mecklenburg-Vorpommern</option><option>Niedersachsen</option><option>Nordrhein-Westfalen</option><option>Rheinland-Pfalz</option><option>Saarland</option><option>Sachsen</option><option>Sachsen-Anhalt</option><option>Schleswig-Holstein</option><option>Thüringen</option></select></label><label>Schulart<select id="schoolType"><option>Mittelschule</option><option>Hauptschule</option><option>Realschule</option><option>Realschule plus</option><option>Gymnasium</option><option>Gesamtschule</option><option>Gemeinschaftsschule</option><option>Sekundarschule</option><option>Oberschule</option><option>Stadtteilschule</option><option>Berufsschule</option><option>Berufsfachschule</option><option>Andere</option></select></label><label>Angestrebter Abschluss<select id="targetDegree"><option>Noch offen</option><option>Erster Schulabschluss</option><option>Mittlerer Schulabschluss</option><option>Fachhochschulreife</option><option>Fachgebundene Hochschulreife</option><option>Allgemeine Hochschulreife (Abitur)</option><option>Beruflicher Abschluss</option><option>Erfolgreicher Abschluss der Mittelschule (9. Klasse)</option><option>Qualifizierender Abschluss der Mittelschule (Quali)</option><option>Mittlerer Schulabschluss an der Mittelschule (M-Zug / Vorbereitungsklasse)</option><option>Mittlere Reife an der Realschule</option><option>Mittlerer Schulabschluss an der Wirtschaftsschule</option><option>Mittlerer Schulabschluss über die Berufsschule (Quabi)</option><option>Mittlerer Schulabschluss über eine Berufsfachschule</option><option>Fachschulreife</option><option>Fachhochschulreife (Fachabitur)</option><option>Förderschulabschluss</option><option>Anderer Abschluss</option></select></label><button class="primary-button" type="submit">Profil speichern</button></form><p class="muted small-note">Dein Profil wird zusammen mit deinen Planerdaten gespeichert.</p><button class="danger-button" id="resetButton">Alle Planerdaten zurücksetzen</button></article>
       </section>
       <div class="welcome-auth-overlay" id="welcomeAuthOverlay" hidden>
         <section class="welcome-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeAuthTitle">
@@ -172,7 +172,7 @@
           <button class="text-button" type="button" id="welcomeAuthLaterButton">Erst einmal ohne Konto fortfahren</button>
         </section>
       </div>
-      <footer>Schulplaner · Erste Vorschau · kostenlos geplant</footer>
+      <footer>SchulPilot · Dein Schulalltag. Im Griff.</footer>
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
