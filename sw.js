@@ -1,7 +1,7 @@
-/* Schulplaner Bayern – PWA service worker.
+/* Schulplaner – PWA service worker.
    Same-origin app files are fetched network-first so GitHub Pages updates
    appear on the next visit; cached files are the offline fallback. */
-const CACHE_NAME = "schulplaner-shell-v1";
+const CACHE_NAME = "schulplaner-shell-v2";
 const APP_SHELL = ["./", "./index.html", "./style.css", "./script.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
