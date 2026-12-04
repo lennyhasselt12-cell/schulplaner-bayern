@@ -206,7 +206,7 @@ async function initTurnstile(){
       theme:"auto",
       callback:(token)=>{turnstileToken=token;},
       "expired-callback":()=>{turnstileToken="";},
-      "error-callback":()=>{turnstileToken="";setAuthStatus("Sicherheitscheck fehlgeschlagen. Bitte lade die Seite neu.");}
+      "error-callback":(errorCode)=>{turnstileToken="";setAuthStatus("Cloudflare-Sicherheitscheck fehlgeschlagen (Code "+String(errorCode||"unbekannt")+"). Bitte lade das Profil neu.");}
     });
   }catch(error){setAuthStatus(error.message||"Sicherheitscheck konnte nicht geladen werden.");}
 }
@@ -319,7 +319,7 @@ async function signInOrUp(mode){
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function val(id){return document.getElementById(id).value.trim()}
-function go(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelector(".sidebar").classList.remove("open");window.scrollTo(0,0)}
+function go(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelector(".sidebar").classList.remove("open");window.scrollTo(0,0);if(page==="profile")initTurnstile()}
 function ensureSubjects(){
   data.lessons.forEach(l=>{
     if(l.subject && !data.subjects.some(s=>s.name.toLowerCase()===l.subject.toLowerCase())){
@@ -1185,7 +1185,6 @@ document.getElementById("coachStopButton").addEventListener("click",()=>{documen
 
 render();
 initSupabase();
-initTurnstile();
 
 
 // Beim Zurückkehren zur Website aktuelle Cloud-Daten laden (z. B. nach Änderungen auf einem anderen Gerät).
