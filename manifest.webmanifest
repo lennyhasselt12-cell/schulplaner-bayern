@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Schulplaner Bayern",
+  "name": "Schulplaner",
   "short_name": "Schulplaner",
-  "description": "Dein Schulalltag. Im Griff.",
+  "description": "Dein Schulalltag. Im Griff. Für ganz Deutschland.",
   "lang": "de-DE",
   "start_url": "./",
   "scope": "./",
