@@ -161,6 +161,17 @@
           <hr class="panel-divider">
           <h2>Profil bearbeiten</h2><form id="profileForm" class="form-grid"><label>Vorname<input id="firstName" required maxlength="40"></label><label>Nachname<input id="lastName" required maxlength="40"></label><label>Schule<input id="school" required maxlength="80" placeholder="Hier deine Schule eintragen"></label><label>Klasse<input id="className" required maxlength="20" placeholder="z. B. 8a"></label><label>Schulart<select id="schoolType"><option>Mittelschule</option><option>Realschule</option><option>Gymnasium</option><option>Berufsschule</option><option>Andere</option></select></label><label>Angestrebter Abschluss<select id="targetDegree"><option>Noch offen</option><option>Erfolgreicher Abschluss der Mittelschule (9. Klasse)</option><option>Qualifizierender Abschluss der Mittelschule (Quali)</option><option>Mittlerer Schulabschluss an der Mittelschule (M-Zug / Vorbereitungsklasse)</option><option>Mittlere Reife an der Realschule</option><option>Mittlerer Schulabschluss an der Wirtschaftsschule</option><option>Mittlerer Schulabschluss über die Berufsschule (Quabi)</option><option>Mittlerer Schulabschluss über eine Berufsfachschule</option><option>Fachschulreife</option><option>Fachhochschulreife (Fachabitur)</option><option>Fachgebundene Hochschulreife</option><option>Allgemeine Hochschulreife (Abitur)</option><option>Förderschulabschluss</option><option>Beruflicher Ausbildungsabschluss</option><option>Anderer Abschluss</option></select></label><button class="primary-button" type="submit">Profil speichern</button></form><p class="muted small-note">Dein Profil wird zusammen mit deinen Planerdaten gespeichert.</p><button class="danger-button" id="resetButton">Alle Planerdaten zurücksetzen</button></article>
       </section>
+      <div class="welcome-auth-overlay" id="welcomeAuthOverlay" hidden>
+        <section class="welcome-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeAuthTitle">
+          <div class="welcome-auth-icon" aria-hidden="true">☁</div>
+          <p class="eyebrow">SCHÖN, DASS DU DA BIST</p>
+          <h2 id="welcomeAuthTitle">Speichere deinen Schulalltag sicher</h2>
+          <p>Erstelle zuerst ein kostenloses Konto oder melde dich an. So werden deine Noten, dein Stundenplan und deine Einträge online in deinem persönlichen Konto gespeichert und können auch auf anderen Geräten genutzt werden.</p>
+          <p class="welcome-auth-note">Ohne Anmeldung bleiben Änderungen zunächst nur auf diesem Gerät gespeichert.</p>
+          <button class="primary-button" type="button" id="welcomeAuthGoButton">Zum Profil und registrieren</button>
+          <button class="text-button" type="button" id="welcomeAuthLaterButton">Erst einmal ohne Konto fortfahren</button>
+        </section>
+      </div>
       <footer>Schulplaner · Erste Vorschau · kostenlos geplant</footer>
     </main>
   </div>
