@@ -349,3 +349,8 @@ body.light .profile-button { background:var(--surface); color:var(--text); }
 .welcome-auth-dialog .text-button{display:block;width:100%;margin-top:10px;padding:10px}
 @keyframes welcomeAuthIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.welcome-auth-dialog{padding:25px 19px 19px}}
+
+
+/* Lösch-X bei Proben und Terminen: auf Touchscreens gut treffbar */
+.list-row > .delete-button { flex: 0 0 38px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(225,127,138,.35); border-radius: 10px; font-size: 25px; line-height: 1; cursor: pointer; touch-action: manipulation; }
+.list-row > .delete-button:active { transform: scale(.94); }
