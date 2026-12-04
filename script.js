@@ -52,6 +52,37 @@ function scheduleCloudSave(){
   },500);
 }
 function setAuthStatus(message){const el=document.getElementById("authStatus");if(el)el.textContent=message;}
+const GERMAN_STATES=["Baden-Württemberg","Bayern","Berlin","Brandenburg","Bremen","Hamburg","Hessen","Mecklenburg-Vorpommern","Niedersachsen","Nordrhein-Westfalen","Rheinland-Pfalz","Saarland","Sachsen","Sachsen-Anhalt","Schleswig-Holstein","Thüringen"];
+function activeState(){return data.profile?.bundesland||"Bayern"}
+function updateAssessmentLabels(){
+  const bavaria=activeState()==="Bayern";
+  const grade=document.getElementById("gradeType"),exam=document.getElementById("examType");
+  if(grade){
+    const old=grade.value;
+    const labels=["Mündlich",bavaria?"Ex":"Kurztest",bavaria?"Schulaufgabe":"Klassenarbeit","Projekt","Sonstiges"];
+    grade.innerHTML=labels.map(x=>'<option>'+x+'</option>').join("");
+    grade.value=labels.includes(old)?old:(bavaria?"Ex":"Kurztest");
+  }
+  if(exam){
+    const old=exam.value;
+    const labels=[bavaria?"Schulaufgabe":"Klassenarbeit",bavaria?"Ex":"Kurztest","Abgabe","Sonstiges"];
+    exam.innerHTML=labels.map(x=>'<option>'+x+'</option>').join("");
+    exam.value=labels.includes(old)?old:labels[0];
+  }
+}
+function gradeTypeLabel(type){
+  if(type==="Stegreifaufgabe")return activeState()==="Bayern"?"Ex":"Kurztest";
+  if(type==="Schulaufgabe"&&activeState()!=="Bayern")return "Klassenarbeit";
+  if(type==="Probe / Schulaufgabe"&&activeState()!=="Bayern")return "Klassenarbeit";
+  if(type==="Test"&&activeState()==="Bayern")return "Ex";
+  return type;
+}
+function examTypeLabel(type){
+  if((type==="Probe / Schulaufgabe"||type==="Schulaufgabe")&&activeState()!=="Bayern")return "Klassenarbeit";
+  if(type==="Test"&&activeState()==="Bayern")return "Ex";
+  if(type==="Test"&&activeState()!=="Bayern")return "Kurztest";
+  return type;
+}
 const REGISTRATION_WELCOME_SEEN_KEY="schulplaner-registration-welcome-seen-v1";
 function showRegistrationWelcome(){
   if(currentUser || localStorage.getItem(REGISTRATION_WELCOME_SEEN_KEY)==="1")return;
@@ -319,10 +350,11 @@ document.getElementById("signOutButton").onclick=async()=>{
 };
 document.getElementById("menuToggle").onclick=()=>document.querySelector(".sidebar").classList.toggle("open");
 document.getElementById("themeToggle").onclick=()=>{data.theme=data.theme==="light"?"dark":"light";save()};
+document.getElementById("bundesland").addEventListener("change",event=>{data.profile.bundesland=event.target.value;updateAssessmentLabels();renderPrognosis()});
 
 document.getElementById("profileForm").addEventListener("submit",e=>{
   e.preventDefault();
-  data.profile={first:val("firstName"),last:val("lastName"),school:val("school"),klass:val("className"),type:val("schoolType"),degree:val("targetDegree")};
+  data.profile={first:val("firstName"),last:val("lastName"),school:val("school"),klass:val("className"),type:val("schoolType"),degree:val("targetDegree"),bundesland:val("bundesland")};
   save();go("dashboard");
 });
 document.getElementById("gradeForm").addEventListener("submit",e=>{
@@ -433,21 +465,20 @@ function render(){
   document.getElementById("subjectCount").textContent=new Set(data.lessons.map(x=>x.subject)).size;
   const avg=data.grades.length?(data.grades.reduce((a,x)=>a+x.grade,0)/data.grades.length).toFixed(2).replace(".",","):"—";
   document.getElementById("average").textContent=avg;document.getElementById("gradeTotal").textContent=`${data.grades.length} Einträge`;
-  document.getElementById("gradeRows").innerHTML=data.grades.length?data.grades.map(x=>`<tr><td>${esc(x.subject)}</td><td><span class="grade-badge">${x.grade}</span></td><td>${esc(x.type)}</td><td><button class="delete-button" data-remove="grades" data-id="${x.id}">Löschen</button></td></tr>`).join(""):'<tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr>';
+  document.getElementById("gradeRows").innerHTML=data.grades.length?data.grades.map(x=>`<tr><td>${esc(x.subject)}</td><td><span class="grade-badge">${x.grade}</span></td><td>${esc(gradeTypeLabel(x.type))}</td><td><button class="delete-button" data-remove="grades" data-id="${x.id}">Löschen</button></td></tr>`).join(""):'<tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr>';
   const todayKey=new Date().toISOString().slice(0,10);
   const upcoming=[...data.exams].filter(x=>x.date>=todayKey).sort((a,b)=>a.date.localeCompare(b.date));
   document.getElementById("nextExam").textContent=upcoming[0]?new Date(upcoming[0].date+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}):"—";
   const today=days[(new Date().getDay()+6)%7],todayLessons=data.lessons.filter(x=>x.day===today).sort((a,b)=>a.period-b.period);
   document.getElementById("todaySchedule").innerHTML=todayLessons.length?todayLessons.map(lessonHtml).join(""):'<div class="empty-state">Für heute ist noch nichts eingetragen.</div>';
-  document.getElementById("upcomingList").innerHTML=upcoming.length?upcoming.slice(0,3).map(x=>`<div class="list-row"><div><strong>${esc(x.title)}</strong><small>${esc(x.type)}</small></div><span class="date-chip">${new Date(x.date+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"short"})}</span></div>`).join(""):'<div class="empty-state">Noch keine Proben oder Termine eingetragen.</div>';
+  document.getElementById("upcomingList").innerHTML=upcoming.length?upcoming.slice(0,3).map(x=>`<div class="list-row"><div><strong>${esc(x.title)}</strong><small>${esc(examTypeLabel(x.type))}</small></div><span class="date-chip">${new Date(x.date+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"short"})}</span></div>`).join(""):'<div class="empty-state">Noch keine Proben oder Termine eingetragen.</div>';
   renderTimetable();
   document.getElementById("materialList").innerHTML=data.materials.length?data.materials.map(x=>`<article class="material-card"><h3>${esc(x.subject)}</h3><p>${esc(x.items)}</p><button class="delete-button" data-remove="materials" data-id="${x.id}">Löschen</button></article>`).join(""):'<div class="empty-state">Noch keine Materialien eingetragen.</div>';
   document.getElementById("examList").className=data.exams.length?"list-stack":"list-stack empty-state";
   document.getElementById("examList").innerHTML=data.exams.length?[...data.exams].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="list-row"><div><strong>${esc(x.title)}</strong><small>${esc(x.type)}</small></div><span class="date-chip">${new Date(x.date+"T12:00:00").toLocaleDateString("de-DE")}</span><button class="delete-button" data-remove="exams" data-id="${x.id}">×</button></div>`).join(""):"Noch keine Termine eingetragen.";
-  ["firstName","lastName","school","className","schoolType","targetDegree"].forEach((id,i)=>{
-    const keys=["first","last","school","klass","type","degree"];
-    document.getElementById(id).value=p[keys[i]]||(["Mittelschule","Noch offen"][i-4]||"");
-  });
+  const profileFields={firstName:"first",lastName:"last",school:"school",className:"klass",bundesland:"bundesland",schoolType:"type",targetDegree:"degree"};
+  Object.entries(profileFields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=p[key]||(id==="bundesland"?"Bayern":id==="schoolType"?"Mittelschule":id==="targetDegree"?"Noch offen":"")});
+  updateAssessmentLabels();
   renderPrognosis();
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>removeFrom(b.dataset.remove,b.dataset.id));
 }
@@ -602,11 +633,11 @@ function renderPrognosis(){
  if(!data.grades.length){box.innerHTML='<div class="prognosis-indicator info">✎</div><div class="prognosis-copy"><strong>Noch keine Noten vorhanden</strong><p>Trage erst ein paar aktuelle Noten ein.</p></div>';return}
  const avg=data.grades.reduce((n,x)=>n+x.grade,0)/data.grades.length,above4=data.grades.filter(x=>x.grade>4).length;
  let status,cls,icon,detail;
- if(p.type==="Mittelschule"&&p.degree.toLowerCase().includes("qualifiz")){
+ if(p.bundesland==="Bayern"&&p.type==="Mittelschule"&&p.degree.toLowerCase().includes("qualifiz")){
    if(avg<=2.7){status="Gute erste Ausgangslage";cls="good";icon="✓";detail="Dein Schnitt ist ein positives Signal. Für den Quali zählen zusätzlich festgelegte Prüfungsfächer, Jahresfortgangsnoten und die Projektprüfung."}
    else if(avg<=3.4){status="Es könnte knapp werden";cls="mid";icon="!";detail="Behalte besonders schwächere Fächer im Blick. Der einfache Schnitt ist nicht die offizielle Quali-Berechnung."}
    else{status="Hier lohnt sich gezieltes Üben";cls="low";icon="↗";detail="Einige Fächer könnten mehr Aufmerksamkeit brauchen. Die offizielle Quali-Bewertung berücksichtigt weitere Bestandteile."}
- }else if(p.type==="Mittelschule"&&p.degree.toLowerCase().includes("erfolgreich")){
+ }else if(p.bundesland==="Bayern"&&p.type==="Mittelschule"&&p.degree.toLowerCase().includes("erfolgreich")){
    if(avg<=3.7&&above4<=2){status="Gute erste Ausgangslage";cls="good";icon="✓";detail="Deine bisherigen Noten sehen als grobe Tendenz ordentlich aus. Maßgeblich sind die Vorrückungsfächer und die Regeln der Jahrgangsstufe."}
    else if(avg<=4.2){status="Ein paar Fächer im Blick behalten";cls="mid";icon="!";detail="Einige Noten könnten den Schnitt belasten. Mit den bisherigen Einträgen ist keine vollständige Prüfung möglich."}
    else{status="Verbesserungsbedarf erkennbar";cls="low";icon="↗";detail="Gezieltes Üben könnte helfen. Die offizielle Regel berücksichtigt alle relevanten Vorrückungsfächer."}
@@ -615,7 +646,7 @@ function renderPrognosis(){
    else if(avg<=3.7){status="Deine Tendenz ist im mittleren Bereich";cls="mid";icon="!";detail="Dein Durchschnitt gibt eine grobe Orientierung. Zeugnisnoten allein reichen nicht für eine verlässliche Prognose."}
    else{status="Einige Noten solltest du im Blick behalten";cls="low";icon="↗";detail="Einige Noten könnten Aufmerksamkeit brauchen. Für den Abschluss gelten zusätzliche Prüfungs- und Versetzungsregeln."}
  }
- box.innerHTML=`<div class="prognosis-indicator ${cls}">${icon}</div><div class="prognosis-copy"><strong>${status}</strong><p>Ziel: ${esc(p.degree)} · ${esc(p.type)} in Bayern<br>Einfacher Schnitt aus ${data.grades.length} Noten: <b>${avg.toFixed(2).replace(".",",")}</b></p><p>${detail}</p><small>Grobe Orientierung, keine Garantie oder amtliche Prognose.</small></div>`;
+ box.innerHTML=`<div class="prognosis-indicator ${cls}">${icon}</div><div class="prognosis-copy"><strong>${status}</strong><p>Ziel: ${esc(p.degree)} · ${esc(p.type)} in ${esc(p.bundesland||"Deutschland")}<br>Einfacher Schnitt aus ${data.grades.length} Noten: <b>${avg.toFixed(2).replace(".",",")}</b></p><p>${detail}</p><small>Grobe Orientierung, keine Garantie oder amtliche Prognose.</small></div>`;
 }
 function lessonHtml(x){const s=getSubject(x.subject);return `<div class="list-row"><div><strong>${x.period}. Stunde · ${esc(x.subject)}</strong><small>${esc(x.teacher||"Keine Lehrkraft zugeordnet")}</small></div></div>`}
 
