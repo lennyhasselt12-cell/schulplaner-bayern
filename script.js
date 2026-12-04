@@ -52,6 +52,24 @@ function scheduleCloudSave(){
   },500);
 }
 function setAuthStatus(message){const el=document.getElementById("authStatus");if(el)el.textContent=message;}
+const REGISTRATION_WELCOME_SEEN_KEY="schulplaner-registration-welcome-seen-v1";
+function showRegistrationWelcome(){
+  if(currentUser || localStorage.getItem(REGISTRATION_WELCOME_SEEN_KEY)==="1")return;
+  const overlay=document.getElementById("welcomeAuthOverlay");
+  if(!overlay)return;
+  go("profile");
+  overlay.hidden=false;
+  document.getElementById("welcomeAuthGoButton").onclick=()=>{
+    localStorage.setItem(REGISTRATION_WELCOME_SEEN_KEY,"1");
+    overlay.hidden=true;
+    go("profile");
+    document.getElementById("authEmail").focus();
+  };
+  document.getElementById("welcomeAuthLaterButton").onclick=()=>{
+    localStorage.setItem(REGISTRATION_WELCOME_SEEN_KEY,"1");
+    overlay.hidden=true;
+  };
+}
 function updateAuthUI(){
   const signedIn=!!currentUser;
   document.getElementById("signOutButton").hidden=!signedIn;
@@ -109,6 +127,7 @@ async function initSupabase(){
     coachLoadConversation();
     updateAuthUI();
     if(currentUser){try{await loadCloudData()}catch(e){cloudReady=false;setAuthStatus("Laden fehlgeschlagen: "+e.message)}}
+    else showRegistrationWelcome();
     supabaseClient.auth.onAuthStateChange(async(_event,session)=>{
       clearTimeout(cloudSaveTimer);cloudReady=false;
       currentUser=session?.user||null;
