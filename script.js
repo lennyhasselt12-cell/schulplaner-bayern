@@ -1007,7 +1007,7 @@ function coachStudioHandleFile(file){
     return;
   }
   if(file.size>200000){label.textContent="Textdatei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
-  if(!/\\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Erlaubt: Textdateien oder Bilder (JPG, PNG, WEBP).";coachFileReadPromise=Promise.resolve();return;}
+  if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Erlaubt: Textdateien oder Bilder (JPG, PNG, WEBP).";coachFileReadPromise=Promise.resolve();return;}
   label.textContent="Datei wird gelesen …";
   coachFileReadPromise=new Promise(resolve=>{
     const reader=new FileReader();
