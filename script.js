@@ -1007,7 +1007,13 @@ async function coachAskAI(){
   try{
     const selectedMode=document.getElementById("coachMode").value||"standard";
     const mode=selectedMode==="studio"?"school":selectedMode;
-    const studioPrompt=selectedMode==="studio"?`\n\nZusatz für das digitale Lernstudio: Erkläre das Thema normal und verständlich. Hänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:\n[[LERNSTUDIO_BOARD]]\n{\"title\":\"Kurzer Titel\",\"paper\":\"grid|lined|plain\",\"items\":[{\"type\":\"text\",\"x\":80,\"y\":130,\"text\":\"Beschriftung\"}]}\n[[/LERNSTUDIO_BOARD]]\nitems dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Verwende wenige, fachlich passende Formen und kurze Beschriftungen. Erfinde keine Skizze, wenn sie nicht hilft.` : "";
+    const studioPrompt=selectedMode==="studio"?`
+Zusatz für das digitale Lernstudio: Erkläre das Thema normal und verständlich. Hänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
+[[LERNSTUDIO_BOARD]]
+{"title":"Kurzer Titel","paper":"grid|lined|plain","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}
+[[/LERNSTUDIO_BOARD]]
+items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Verwende wenige, fachlich passende Formen und kurze Beschriftungen. Erfinde keine Skizze, wenn sie nicht hilft.
+` : ""
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
         question:question+studioPrompt,
