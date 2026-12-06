@@ -791,9 +791,7 @@ function teacherAnswer(day){
  return ls.length?`${day} hast du folgende Lehrkräfte eingetragen: ${ls.map(x=>`${x.subject}: ${x.teacher}`).join("; ")}.`:`Für ${day} sind noch keine Lehrkräfte im Stundenplan zugeordnet.`;
 }
 
-// Lerncoach: arbeitet mit gespeicherten eigenen Notizen und einer kleinen Wissensbasis.
-let coachQuestions=[];
-let coachQuestionIndex=0;
+// Lerncoach: Chat und Lernstudio.
 const COACH_MODE_KEY="schulplaner-coach-mode";
 const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze die in der aktuellen Unterhaltung angehängten Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Ich erkläre dir ein Thema Schritt für Schritt und zeichne die wichtigsten Zusammenhänge auf dem Lernblatt.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
 function coachSetMode(mode){
@@ -1002,76 +1000,6 @@ async function coachAskAI(){
     button.disabled=false;
     button.textContent="Senden ↑";
   }
-}
-function coachBuildQuestions(){
-  const topic=document.getElementById("coachTopic").value.trim()||"dein Thema";
-  const notes=document.getElementById("coachNotes").value.trim();
-  const facts=notes.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=6);
-  const key=coachTopicKey(topic);
-  let qs=[];
-  if(facts.length){
-    const chosen=facts.slice(0,8);
-    qs=chosen.map((fact,i)=>{
-      const words=fact.replace(/[“”„"()]/g,"").split(/\s+/);
-      const candidates=words.filter(w=>w.length>=5&&!/^(diese|dieser|welche|wurde|werden|haben|einer|eines|einem|einen|damit|dabei|durch)$/i.test(w));
-      const answer=(candidates.sort((a,b)=>b.length-a.length)[0]||words[Math.max(1,Math.floor(words.length/2))]).replace(/[.,;:!?]+$/,"");
-      const masked=fact.replace(new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),"________");
-      const pool=[...new Set(words.filter(w=>w.length>=4&&w.toLowerCase()!==answer.toLowerCase()))].slice(0,3);
-      while(pool.length<3)pool.push(["Beispiel","Vorgang","Ergebnis","Begriff","Ursache"][pool.length]);
-      const options=[answer,...pool].sort(()=>Math.random()-.5);
-      return {q:"Ergänze den fehlenden Begriff: "+masked,a:answer,options,why:"In deinen Notizen steht: „"+fact+"“.",difficulty:words.length};
-    });
-  } else if(key) qs=coachKnowledge[key].map(x=>({q:x.q,a:x.a,options:[x.a,...x.wrong].sort(()=>Math.random()-.5),why:x.why}));
-  return qs;
-}
-function coachStart(){
-  coachSaveNotes();
-  coachQuestions=coachBuildQuestions();
-  if(!coachQuestions.length){
-    document.getElementById("coachStatus").textContent="Ich brauche Notizen mit ein paar vollständigen Sätzen oder ein Thema aus der Offline-Wissensbasis (Prozentrechnung, Brüche, Fotosynthese oder Elektrizität).";
-    return;
-  }
-  coachQuestionIndex=0;coachLevel=1;coachCorrect=0;coachAnswered=false;
-  document.getElementById("coachQuizPanel").hidden=false;
-  coachRenderQuestion();
-  document.getElementById("coachQuizPanel").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function coachRenderQuestion(){
-  const q=coachQuestions[coachQuestionIndex];if(!q)return;
-  coachAnswered=false;
-  document.getElementById("coachQuizTitle").textContent="Frage "+(coachQuestionIndex+1)+" von "+coachQuestions.length;
-  document.getElementById("coachLevel").textContent="Level "+coachLevel+" · "+(coachLevel===1?"Einstieg":coachLevel===2?"Vertiefung":"Knifflig");
-  document.getElementById("coachProgressFill").style.width=(coachQuestionIndex/coachQuestions.length*100)+"%";
-  document.getElementById("coachQuestion").textContent=q.q;
-  document.getElementById("coachFeedback").textContent="";
-  document.getElementById("coachOptions").innerHTML=q.options.map((o,i)=>'<button type="button" class="coach-option" data-coach-option="'+i+'">'+esc(o)+'</button>').join("");
-  document.querySelectorAll("[data-coach-option]").forEach(b=>b.onclick=()=>coachAnswer(Number(b.dataset.coachOption)));
-  document.getElementById("coachNextButton").disabled=true;
-  document.getElementById("coachNextButton").textContent=coachQuestionIndex===coachQuestions.length-1?"Ergebnis anzeigen":"Nächste Frage";
-  document.getElementById("coachScore").textContent="Richtig: "+coachCorrect+" von "+coachQuestionIndex+" beantworteten Fragen.";
-}
-function coachAnswer(index){
-  if(coachAnswered)return;coachAnswered=true;
-  const q=coachQuestions[coachQuestionIndex],chosen=q.options[index],correct=normalized(chosen)===normalized(q.a);
-  if(correct){coachCorrect++;coachLevel=Math.min(3,coachLevel+1)}else{coachLevel=Math.max(1,coachLevel-1)}
-  document.querySelectorAll("[data-coach-option]").forEach((b,i)=>{b.disabled=true;if(normalized(q.options[i])===normalized(q.a))b.classList.add("is-correct");else if(i===index)b.classList.add("is-wrong")});
-  document.getElementById("coachFeedback").textContent=(correct?"Richtig! ":"Noch nicht ganz. Die passende Antwort ist: "+q.a+". ")+q.why;
-  document.getElementById("coachNextButton").disabled=false;
-  document.getElementById("coachScore").textContent="Richtig: "+coachCorrect+" von "+(coachQuestionIndex+1)+" · aktuelles Level "+coachLevel+".";
-}
-function coachNext(){
-  if(coachQuestionIndex<coachQuestions.length-1){
-    const remaining=coachQuestions.slice(coachQuestionIndex+1);
-    remaining.sort((a,b)=>coachLevel===1?a.difficulty-b.difficulty:b.difficulty-a.difficulty);
-    coachQuestions.splice(coachQuestionIndex+1,remaining.length,...remaining);
-    coachQuestionIndex++;coachRenderQuestion();return
-  }
-  document.getElementById("coachQuestion").textContent="Geschafft! Du hast "+coachCorrect+" von "+coachQuestions.length+" Fragen richtig beantwortet.";
-  document.getElementById("coachOptions").innerHTML="";
-  document.getElementById("coachFeedback").textContent=coachCorrect===coachQuestions.length?"Stark! Du kannst die Fragen beim nächsten Mal auf einem höheren Level angehen.":"Schau dir die Erklärungen zu den falschen Antworten noch einmal an und starte eine neue Runde.";
-  document.getElementById("coachProgressFill").style.width="100%";
-  document.getElementById("coachNextButton").disabled=true;
-  document.getElementById("coachScore").textContent="Ergebnis: "+coachCorrect+"/"+coachQuestions.length+" richtig.";
 }
 coachSetMode(localStorage.getItem(COACH_MODE_KEY)||"standard");
 document.getElementById("coachMode").addEventListener("change",event=>{coachSetMode(event.target.value);if(event.target.value==="studio")coachStudioOpen();else if(coachStudioActive)coachStudioClose();});
