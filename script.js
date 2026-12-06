@@ -989,12 +989,47 @@ else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:
 coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
 function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
 function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
+function coachLoadScript(src,globalName){
+  if(window[globalName])return Promise.resolve(window[globalName]);
+  const key="__coachScript_"+globalName;
+  if(window[key])return window[key];
+  window[key]=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src=src;
+    script.async=true;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("Bibliothek konnte nicht geladen werden."));
+    script.onerror=()=>reject(new Error("Bibliothek konnte nicht geladen werden."));
+    document.head.appendChild(script);
+  });
+  return window[key];
+}
+async function coachExtractPdfText(file){
+  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  if(pdf.numPages>20)throw new Error("PDF hat zu viele Seiten (maximal 20).");
+  const pages=[];
+  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+    const page=await pdf.getPage(pageNumber);
+    const content=await page.getTextContent();
+    const lines=content.items.map(item=>typeof item.str==="string"?item.str:"").filter(Boolean);
+    pages.push(lines.join(" "));
+    if(pages.join("\n").length>=30000)break;
+  }
+  return pages.join("\n\n").slice(0,30000);
+}
+async function coachExtractDocxText(file){
+  const mammoth=await coachLoadScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js","mammoth");
+  const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return String(result.value||"").slice(0,30000);
+}
 function coachStudioHandleFile(file){
   const label=document.getElementById("coachAttachmentName");
   coachAttachedText="";
   coachAttachedImage="";
-  if(!file){label.textContent="Textdateien bis 200 KB oder Bilder bis 4 MB";coachFileReadPromise=Promise.resolve();return;}
-  const isImage=/^image\/(jpeg|png|webp)$/i.test(file.type);
+  if(!file){label.textContent="Text bis 200 KB · PDF/DOCX bis 8 MB · Bilder bis 4 MB";coachFileReadPromise=Promise.resolve();return;}
+  const name=String(file.name||"").toLowerCase();
+  const isImage=/^image\/(jpeg|png|webp)$/i.test(file.type)||/\.(jpg|jpeg|png|webp)$/i.test(name);
   if(isImage){
     if(file.size>4_000_000){label.textContent="Bild zu groß (maximal 4 MB).";coachFileReadPromise=Promise.resolve();return;}
     label.textContent="Bild wird vorbereitet …";
@@ -1006,8 +1041,29 @@ function coachStudioHandleFile(file){
     });
     return;
   }
+  const isPdf=/\.pdf$/i.test(name)||file.type==="application/pdf";
+  const isDocx=/\.docx$/i.test(name)||file.type==="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if(isPdf||isDocx){
+    if(file.size>8_000_000){label.textContent="Dokument zu groß (maximal 8 MB).";coachFileReadPromise=Promise.resolve();return;}
+    label.textContent=(isPdf?"PDF":"Word-Datei")+" wird ausgelesen …";
+    coachFileReadPromise=(async()=>{
+      try{
+        const extracted=isPdf?await coachExtractPdfText(file):await coachExtractDocxText(file);
+        if(!extracted.trim()){
+          label.textContent=isPdf?"Kein PDF-Text gefunden. Ist das Dokument ein Scan? Bitte als Bild anhängen.":"Kein lesbarer Text in der Word-Datei gefunden.";
+          return;
+        }
+        coachAttachedText=extracted;
+        label.textContent=file.name+" · Text ausgelesen";
+      }catch(error){
+        console.warn("Dokument konnte nicht ausgelesen werden:",error);
+        label.textContent=(isPdf?"PDF":"DOCX")+" konnte nicht gelesen werden. Bitte Datei prüfen oder als Bild anhängen.";
+      }
+    })();
+    return;
+  }
   if(file.size>200000){label.textContent="Textdatei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
-  if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Erlaubt: Textdateien oder Bilder (JPG, PNG, WEBP).";coachFileReadPromise=Promise.resolve();return;}
+  if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(name)){label.textContent="Erlaubt: Textdateien, PDF, DOCX oder Bilder (JPG/PNG/WEBP).";coachFileReadPromise=Promise.resolve();return;}
   label.textContent="Datei wird gelesen …";
   coachFileReadPromise=new Promise(resolve=>{
     const reader=new FileReader();
