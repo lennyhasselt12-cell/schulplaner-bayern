@@ -795,7 +795,7 @@ function teacherAnswer(day){
 let coachQuestions=[];
 let coachQuestionIndex=0;
 const COACH_MODE_KEY="schulplaner-coach-mode";
-const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze alle übermittelten gespeicherten Lernzettel und Notizen. Suche darin gezielt nach passenden Informationen, nenne bei Bedarf das Thema der jeweiligen Notiz und erfinde keine Inhalte, die dort nicht stehen.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
+const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze übermittelte Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Du bist ein geduldiger Lernlehrer. Erkläre in klaren, kurzen Schritten und gib passende Beispiele.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
 function coachSetMode(mode){
   const select=document.getElementById("coachMode");
   const valid=Object.prototype.hasOwnProperty.call(coachModeDescriptions,mode)?mode:"standard";
@@ -1004,33 +1004,9 @@ function coachDeleteChat(id){
   coachSaveChats();
 }
 function coachRenderChatList(){
-  const list=document.getElementById("coachChatList");
-  if(!list)return;
-  list.replaceChildren();
-  if(!coachChats.length){
-    const empty=document.createElement("p");
-    empty.className="muted small-note";
-    empty.textContent="Noch keine gespeicherten Chats. Starte mit „Neuer Chat“ oder stelle deine erste Frage.";
-    list.appendChild(empty);
-    return;
-  }
-  coachChats.forEach((chat,index)=>{
-    const row=document.createElement("div");
-    row.className="coach-chat-row"+(chat.id===activeCoachChatId?" active":"");
-    const open=document.createElement("button");
-    open.type="button";
-    open.className="coach-chat-open";
-    open.textContent=(index+1)+". "+chat.title;
-    open.addEventListener("click",()=>coachOpenChat(chat.id));
-    const del=document.createElement("button");
-    del.type="button";
-    del.className="coach-chat-delete";
-    del.textContent="Löschen";
-    del.setAttribute("aria-label","Chat löschen: "+chat.title);
-    del.addEventListener("click",()=>coachDeleteChat(chat.id));
-    row.append(open,del);
-    list.appendChild(row);
-  });
+  const select=document.getElementById("coachChatSelect");if(!select)return;select.replaceChildren();
+  if(!coachChats.length){const o=document.createElement("option");o.value="";o.textContent="Noch keine Chats vorhanden";select.appendChild(o);return;}
+  coachChats.forEach((chat,index)=>{const o=document.createElement("option");o.value=chat.id;o.textContent=(index+1)+". "+chat.title;o.selected=chat.id===activeCoachChatId;select.appendChild(o);});
 }
 function coachRenderConversation(){
   const out=document.getElementById("coachExplanation");
@@ -1044,8 +1020,26 @@ function coachRenderConversation(){
   });
 }
 
+
+// Lernstudio: Sprache, Datei-Text und animiertes Whiteboard
+let coachStudioActive=false, coachAttachedText="", coachLastStudioAnswer="", coachRecognition=null;
+function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function coachStudioOpen(){coachStudioActive=true;document.getElementById("coachStudio").hidden=false;document.body.classList.add("coach-studio-open");coachStudioSetPaper("");document.getElementById("coachStudioStatus").textContent="Stell eine Frage – ich erkläre und zeichne mit.";}
+function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
+function coachStudioSetPaper(topic){const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");const math=/mathe|mathematik|rechnung|pythag|geometr|formel/.test(t),eng=/englisch|english/.test(t);p.classList.toggle("lined",!math);p.classList.toggle("plain",/kunst|zeichnung|bild/.test(t));l.textContent=math?"MATHEMATIK · KARIERT":eng?"ENGLISH · LINIERT":/deutsch|geschichte|biologie|bio|chemie|physik/.test(t)?t.toUpperCase()+" · LINIERT":"LERNSTUDIO · KARIERT";document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";}
+function coachStudioSvg(content){const svg=document.getElementById("coachStudioCanvas");svg.innerHTML=content;svg.querySelectorAll(".draw-path").forEach((p,i)=>{try{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n;p.style.animation="studioDraw .9s ease "+(i*.22)+"s forwards";}catch{}});svg.querySelectorAll(".draw-item").forEach((x,i)=>x.style.animation="studioFade .45s ease "+(i*.18)+"s both");}
+function coachStudioDraw(question,answer){const topic=(document.getElementById("coachTopic")?.value||question).toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
+if(/pythag|rechtwinklig|dreieck/.test(q)){d='<g fill="none" stroke="'+blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M145 420 L145 145 L555 420 Z"/><path class="draw-path" d="M145 385 L180 385 L180 420" stroke="'+orange+'" stroke-width="3"/><path class="draw-path" d="M145 420 L145 145" stroke="'+green+'"/><path class="draw-path" d="M145 420 L555 420" stroke="'+green+'"/></g><g class="draw-item" fill="'+dark+'" font-size="29" font-weight="700"><text x="105" y="280">a</text><text x="340" y="462">b</text><text x="370" y="260">c</text></g><g class="draw-item" fill="'+dark+'" font-size="27"><text x="145" y="80">Rechtwinkliges Dreieck</text><text x="145" y="510">a² + b² = c²</text></g><g class="draw-item" fill="'+green+'" font-size="20"><text x="195" y="385">90°</text><text x="585" y="235">c = Hypotenuse</text></g>';}
+else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+green+'" stroke-width="8" fill="none" stroke-linecap="round"><path class="draw-path" d="M420 420 L420 220"/><path class="draw-path" d="M420 315 L350 255 M420 285 L485 225"/></g><g class="draw-item" fill="#5b9b65"><circle cx="420" cy="175" r="75"/><circle cx="360" cy="205" r="48"/><circle cx="480" cy="205" r="48"/></g><g class="draw-item" fill="'+orange+'"><circle cx="690" cy="115" r="43"/></g><g class="draw-item" fill="'+dark+'" font-size="24"><text x="325" y="480">Pflanze</text><text x="635" y="185">Sonne</text><text x="120" y="135">Licht + Wasser + CO₂</text><text x="120" y="215">Fotosynthese</text></g><path class="draw-path" d="M630 210 Q550 250 490 250" stroke="'+orange+'" stroke-width="4" fill="none"/>';}
+else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
+coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
+function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
+function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
+function coachStudioHandleFile(file){const label=document.getElementById("coachAttachmentName");if(!file){coachAttachedText="";label.textContent="Auch längere Texte kannst du direkt einfügen.";return;}if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachAttachedText="";return;}if(!/\.(txt|md|csv|json|html|xml)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachAttachedText="";return;}const r=new FileReader();r.onload=()=>{coachAttachedText=String(r.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";};r.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";};r.readAsText(file);}
+
 async function coachAskAI(){
-  const question=document.getElementById("coachQuestionInput").value.trim();
+  const typedQuestion=document.getElementById("coachQuestionInput").value.trim();
+  const question=[typedQuestion,coachAttachedText?("\n\nAngehängte Datei:\n"+coachAttachedText):""].join("").trim();
   const panel=document.getElementById("coachExplanationPanel");
   const out=document.getElementById("coachExplanation");
   const status=document.getElementById("coachStatus");
@@ -1057,14 +1051,15 @@ async function coachAskAI(){
   status.textContent="Deine Frage wird zusammen mit dem bisherigen Gespräch übermittelt.";
   panel.hidden=false;
   try{
-    const mode=document.getElementById("coachMode").value||"standard";
+    const selectedMode=document.getElementById("coachMode").value||"standard";
+    const mode=selectedMode==="studio"?"school":selectedMode;
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
         question,
         history:coachConversation.slice(-16),
         mode,
-        topic:document.getElementById("coachTopic").value.trim(),
-        notes:mode==="personal"?coachBuildPersonalContext():document.getElementById("coachNotes").value.trim(),
+        topic:"",
+        notes:"",
         classLevel:data.profile?.klass||data.profile?.className||""
       }
     });
@@ -1081,13 +1076,14 @@ async function coachAskAI(){
     if(result?.error) throw new Error(result.error);
     if(!result?.answer) throw new Error("Der Lerncoach hat keine Antwort erhalten.");
     coachConversation.push({role:"user",content:question},{role:"assistant",content:result.answer});
+    if(selectedMode==="studio"||coachStudioActive){coachStudioDraw(typedQuestion||question,result.answer);coachLastStudioAnswer=result.answer;coachStudioSpeak(result.answer);}
     let activeChat=coachChats.find(chat=>chat.id===activeCoachChatId);
     if(!activeChat){activeChat=coachCreateChat();coachChats.unshift(activeChat);activeCoachChatId=activeChat.id;}
     if(activeChat.title==="Neuer Chat")activeChat.title=question.slice(0,48)+(question.length>48?"…":"");
     activeChat.updatedAt=new Date().toISOString();
     coachSaveChats();
     coachRenderConversation();
-    document.getElementById("coachQuestionInput").value="";
+    document.getElementById("coachQuestionInput").value="";coachAttachedText="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
     status.textContent="Antwort erhalten – du kannst direkt nachfragen ✓";
   }catch(error){
     console.warn("Lerncoach KI:",error);
@@ -1172,13 +1168,20 @@ function coachNext(){
   document.getElementById("coachScore").textContent="Ergebnis: "+coachCorrect+"/"+coachQuestions.length+" richtig.";
 }
 coachSetMode(localStorage.getItem(COACH_MODE_KEY)||"standard");
-document.getElementById("coachMode").addEventListener("change",event=>coachSetMode(event.target.value));
-document.getElementById("coachSaveButton").addEventListener("click",coachSaveNotes);
-document.getElementById("coachTopic").addEventListener("change",coachLoadNotes);
-document.getElementById("coachExplainButton").addEventListener("click",coachExplain);
+document.getElementById("coachMode").addEventListener("change",event=>{coachSetMode(event.target.value);if(event.target.value==="studio")coachStudioOpen();});
+
+
+
 document.getElementById("coachAskButton").addEventListener("click",coachAskAI);
 document.getElementById("coachNewChatButton").addEventListener("click",coachStartNewChat);
-document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();coachAskAI()}});
+document.getElementById("coachChatSelect").addEventListener("change",e=>{if(e.target.value)coachOpenChat(e.target.value);});
+document.getElementById("coachFileInput").addEventListener("change",e=>coachStudioHandleFile(e.target.files?.[0]));
+document.getElementById("coachStudioClose").addEventListener("click",coachStudioClose);
+document.getElementById("coachStudioMic").addEventListener("click",coachStudioStartVoice);
+document.getElementById("coachStudioSpeak").addEventListener("click",()=>coachStudioSpeak(coachLastStudioAnswer));
+document.getElementById("coachStudioStop").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();});
+document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioSvg("");document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
+document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();coachAskAI()}});
 document.getElementById("coachStartButton").addEventListener("click",coachStart);
 document.getElementById("coachNextButton").addEventListener("click",coachNext);
 document.getElementById("coachStopButton").addEventListener("click",()=>{document.getElementById("coachQuizPanel").hidden=true});
