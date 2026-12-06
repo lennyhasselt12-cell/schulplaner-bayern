@@ -1018,6 +1018,50 @@ async function coachExtractPdfText(file){
   }
   return pages.join("\n\n").slice(0,30000);
 }
+async function coachExtractScannedPdfText(file){
+  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  if(pdf.numPages>20)throw new Error("PDF hat zu viele Seiten (maximal 20).");
+  const pageCount=Math.min(pdf.numPages,5);
+  const Tesseract=await coachLoadScript("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js","Tesseract");
+  const worker=await Tesseract.createWorker("deu+eng",1,{
+    logger:message=>{
+      if(message.status==="recognizing text"){
+        const percent=Math.round((message.progress||0)*100);
+        const label=document.getElementById("coachAttachmentName");
+        if(label)label.textContent="Scan wird erkannt … "+percent+" %";
+      }
+    }
+  });
+  const pages=[];
+  try{
+    for(let pageNumber=1;pageNumber<=pageCount;pageNumber++){
+      const page=await pdf.getPage(pageNumber);
+      const base=page.getViewport({scale:1});
+      const scale=Math.min(1.6,2000/Math.max(base.width,base.height));
+      const viewport=page.getViewport({scale:Math.max(1,scale)});
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.ceil(viewport.width);
+      canvas.height=Math.ceil(viewport.height);
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      await page.render({canvasContext:context,viewport}).promise;
+      const result=await worker.recognize(canvas);
+      const text=String(result.data.text||"").trim();
+      if(text)pages.push("Seite "+pageNumber+":\n"+text);
+      canvas.width=0;canvas.height=0;
+      page.cleanup();
+      const label=document.getElementById("coachAttachmentName");
+      if(label)label.textContent="Scan wird erkannt … Seite "+pageNumber+" von "+pageCount;
+      if(pages.join("\n\n").length>=30000)break;
+    }
+  }finally{
+    await worker.terminate();
+  }
+  const extracted=pages.join("\n\n").slice(0,30000);
+  if(pdf.numPages>pageCount&&extracted) return extracted+"\n\n(Hinweis: OCR wurde auf die ersten 5 Seiten begrenzt.)";
+  return extracted;
+}
 async function coachExtractDocxText(file){
   const mammoth=await coachLoadScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js","mammoth");
   const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
@@ -1048,13 +1092,17 @@ function coachStudioHandleFile(file){
     label.textContent=(isPdf?"PDF":"Word-Datei")+" wird ausgelesen …";
     coachFileReadPromise=(async()=>{
       try{
-        const extracted=isPdf?await coachExtractPdfText(file):await coachExtractDocxText(file);
+        let extracted=isPdf?await coachExtractPdfText(file):await coachExtractDocxText(file);
+        if(isPdf&&!extracted.trim()){
+          label.textContent="Gescannter PDF-Text wird per OCR erkannt …";
+          extracted=await coachExtractScannedPdfText(file);
+        }
         if(!extracted.trim()){
-          label.textContent=isPdf?"Kein PDF-Text gefunden. Ist das Dokument ein Scan? Bitte als Bild anhängen.":"Kein lesbarer Text in der Word-Datei gefunden.";
+          label.textContent=isPdf?"Im PDF wurde kein lesbarer Text erkannt. Bei Handschrift kann die Erkennung ungenau sein.":"Kein lesbarer Text in der Word-Datei gefunden.";
           return;
         }
         coachAttachedText=extracted;
-        label.textContent=file.name+" · Text ausgelesen";
+        label.textContent=file.name+" · "+(isPdf?"Text erkannt":"Text ausgelesen");
       }catch(error){
         console.warn("Dokument konnte nicht ausgelesen werden:",error);
         label.textContent=(isPdf?"PDF":"DOCX")+" konnte nicht gelesen werden. Bitte Datei prüfen oder als Bild anhängen.";
