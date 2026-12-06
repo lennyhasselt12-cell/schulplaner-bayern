@@ -383,3 +383,19 @@ body.coach-studio-open{overflow:hidden}
 .studio-footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#111c31;border-top:1px solid #33425e}.studio-live-status{min-height:22px;color:#d6e1f2;font-size:12px;margin-bottom:9px}
 .studio-controls{display:flex;gap:9px;flex-wrap:wrap}.studio-controls button{border-color:#405271;color:#f4f7ff;background:#1b2a43;min-height:42px}
 @media(max-width:650px){.coach-toolbar{align-items:stretch}.coach-toolbar>.secondary-button{width:100%}.coach-composer-bottom{gap:8px}.coach-composer-bottom .primary-button{width:100%}.studio-header{padding:10px 12px;gap:9px}.studio-header h2{font-size:16px}.studio-clear{padding:9px;font-size:10px}.studio-board-wrap{padding:10px;align-items:center}.studio-paper{min-height:390px;width:100%;aspect-ratio:900/560}.studio-footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.studio-controls button{flex:1;min-width:30%}}
+
+
+/* Lernstudio-Eingabe: gut bedienbar auf Touchscreens */
+.studio-chat-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin:0 0 10px}
+#coachStudioQuestionInput{display:block;width:100%;min-height:48px;max-height:120px;resize:vertical;padding:11px 12px;border:1px solid #405271;border-radius:11px;background:#0d1729;color:#f4f7ff;font:inherit;line-height:1.45}
+#coachStudioQuestionInput::placeholder{color:#9eacc2}
+#coachStudioQuestionInput:focus{outline:none;border-color:#83aaff;box-shadow:0 0 0 3px #6594ff33}
+#coachStudioSend{min-height:48px;white-space:nowrap}
+#coachStudioSend:disabled{opacity:.55;cursor:wait}
+#coachStudioMic:focus-visible,#coachStudioSpeak:focus-visible,#coachStudioStop:focus-visible,.studio-back:focus-visible,.studio-clear:focus-visible{outline:2px solid #9dbaff;outline-offset:2px}
+@media(max-width:650px){
+ .studio-chat-input{grid-template-columns:minmax(0,1fr);gap:7px}
+ #coachStudioSend{width:100%}
+ #coachStudioQuestionInput{font-size:16px;min-height:54px}
+ .studio-controls{padding-bottom:env(safe-area-inset-bottom)}
+}
