@@ -934,7 +934,37 @@ function coachStudioOpen(){coachStudioActive=true;document.getElementById("coach
 function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
 function coachStudioSetPaper(topic){const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");const math=/mathe|mathematik|rechnung|pythag|geometr|formel/.test(t),eng=/englisch|english/.test(t);p.classList.toggle("lined",!math);p.classList.toggle("plain",/kunst|zeichnung|bild/.test(t));l.textContent=math?"MATHEMATIK · KARIERT":eng?"ENGLISH · LINIERT":/deutsch|geschichte|biologie|bio|chemie|physik/.test(t)?t.toUpperCase()+" · LINIERT":"LERNSTUDIO · KARIERT";document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";}
 function coachStudioSvg(content){const svg=document.getElementById("coachStudioCanvas");svg.innerHTML=content;svg.querySelectorAll(".draw-path").forEach((p,i)=>{try{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n;p.style.animation="studioDraw .9s ease "+(i*.22)+"s forwards";}catch{}});svg.querySelectorAll(".draw-item").forEach((x,i)=>x.style.animation="studioFade .45s ease "+(i*.18)+"s both");}
-function coachStudioDraw(question,answer){const topic=String(question||"").toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
+function coachStudioNumber(value,min,max,fallback=0){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
+function coachStudioExtractBoard(raw){
+  const source=String(raw||"");
+  const match=source.match(/\[\[LERNSTUDIO_BOARD\]\]([\s\S]*?)\[\[\/LERNSTUDIO_BOARD\]\]/i);
+  if(!match)return{answer:source.trim(),board:null};
+  try{const board=JSON.parse(match[1].trim());if(!board||!Array.isArray(board.items))return{answer:source.replace(match[0],"").trim(),board:null};return{answer:source.replace(match[0],"").trim(),board:{title:String(board.title||"Gemeinsam lernen").slice(0,70),paper:["grid","lined","plain"].includes(board.paper)?board.paper:"grid",items:board.items.slice(0,35)}};}catch{return{answer:source.replace(match[0],"").trim(),board:null};}
+}
+function coachStudioRenderPlan(plan){
+  if(!plan||!Array.isArray(plan.items))return false;
+  const svg=document.getElementById("coachStudioCanvas"),ns="http://www.w3.org/2000/svg";
+  const allowedColors=new Set(["#2457a6","#26364e","#27845b","#d18a28","#b84b55","#6b55a5","#ffffff","#5b9b65","#111827"]);
+  const color=value=>allowedColors.has(String(value||"").toLowerCase())?String(value).toLowerCase():"#26364e";
+  const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));return el;};
+  svg.replaceChildren();
+  if(plan.title){const title=make("text",{x:48,y:58,fill:"#2457a6","font-size":27,"font-weight":700,class:"draw-item"});title.textContent=plan.title;svg.append(title);}
+  plan.items.forEach(item=>{
+    if(!item||typeof item!=="object")return;
+    const type=String(item.type||""),stroke=color(item.color),fill=item.fill===true?stroke:"none";let el=null;
+    if(type==="text"){el=make("text",{x:coachStudioNumber(item.x,15,870,70),y:coachStudioNumber(item.y,30,540,110),fill:stroke,"font-size":coachStudioNumber(item.size,12,34,21),"font-weight":item.bold?"700":"400",class:"draw-item"});el.textContent=String(item.text||"").slice(0,150);}
+    else if(type==="line"||type==="arrow"){const x1=coachStudioNumber(item.x1,0,900),y1=coachStudioNumber(item.y1,0,560),x2=coachStudioNumber(item.x2,0,900),y2=coachStudioNumber(item.y2,0,560);el=make("line",{x1,y1,x2,y2,stroke,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round",class:"draw-path"});if(type==="arrow")svg.append(make("circle",{cx:x2,cy:y2,r:5,fill:stroke,class:"draw-item"}));}
+    else if(type==="rect")el=make("rect",{x:coachStudioNumber(item.x,0,900),y:coachStudioNumber(item.y,0,560),width:coachStudioNumber(item.width,1,500,120),height:coachStudioNumber(item.height,1,400,70),rx:8,stroke,fill,"stroke-width":3,class:"draw-item"});
+    else if(type==="circle")el=make("circle",{cx:coachStudioNumber(item.x,0,900),cy:coachStudioNumber(item.y,0,560),r:coachStudioNumber(item.radius,2,160,30),stroke,fill,"stroke-width":3,class:"draw-item"});
+    else if(type==="path"){const d=String(item.d||"");if(!d||d.length>500||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\s]+$/.test(d))return;el=make("path",{d,stroke,fill,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round","stroke-linejoin":"round",class:"draw-path"});}
+    if(el){svg.append(el);if(!el.classList.contains("draw-path"))el.classList.add("draw-item");}
+  });
+  svg.querySelectorAll(".draw-path").forEach((path,index)=>{try{const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;path.style.animation="studioDraw .9s ease "+(index*.18)+"s forwards";}catch{}});
+  svg.querySelectorAll(".draw-item").forEach((item,index)=>item.style.animation="studioFade .4s ease "+(index*.12)+"s both");
+  return true;
+}
+function coachStudioDraw(question,answer,boardPlan=null){const topic=String(question||"").toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
+if(boardPlan){if(["grid","lined","plain"].includes(boardPlan.paper)){document.getElementById("coachStudioPaper").classList.toggle("lined",boardPlan.paper==="lined");document.getElementById("coachStudioPaper").classList.toggle("plain",boardPlan.paper==="plain");document.getElementById("coachStudioPaperLabel").textContent=boardPlan.paper==="grid"?"LERNBLATT · KARIERT":boardPlan.paper==="lined"?"LERNBLATT · LINIERT":"LERNBLATT · FREI";}if(coachStudioRenderPlan(boardPlan)){document.getElementById("coachStudioSubject").textContent=boardPlan.title||"Dein digitales Lernblatt";document.getElementById("coachStudioStatus").textContent="Die KI hat eine passende Skizze erstellt. Du kannst direkt nachfragen.";return;}}
 if(/pythag|rechtwinklig|dreieck/.test(q)){d='<g fill="none" stroke="'+blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M145 420 L145 145 L555 420 Z"/><path class="draw-path" d="M145 385 L180 385 L180 420" stroke="'+orange+'" stroke-width="3"/><path class="draw-path" d="M145 420 L145 145" stroke="'+green+'"/><path class="draw-path" d="M145 420 L555 420" stroke="'+green+'"/></g><g class="draw-item" fill="'+dark+'" font-size="29" font-weight="700"><text x="105" y="280">a</text><text x="340" y="462">b</text><text x="370" y="260">c</text></g><g class="draw-item" fill="'+dark+'" font-size="27"><text x="145" y="80">Rechtwinkliges Dreieck</text><text x="145" y="510">a² + b² = c²</text></g><g class="draw-item" fill="'+green+'" font-size="20"><text x="195" y="385">90°</text><text x="585" y="235">c = Hypotenuse</text></g>';}
 else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+green+'" stroke-width="8" fill="none" stroke-linecap="round"><path class="draw-path" d="M420 420 L420 220"/><path class="draw-path" d="M420 315 L350 255 M420 285 L485 225"/></g><g class="draw-item" fill="#5b9b65"><circle cx="420" cy="175" r="75"/><circle cx="360" cy="205" r="48"/><circle cx="480" cy="205" r="48"/></g><g class="draw-item" fill="'+orange+'"><circle cx="690" cy="115" r="43"/></g><g class="draw-item" fill="'+dark+'" font-size="24"><text x="325" y="480">Pflanze</text><text x="635" y="185">Sonne</text><text x="120" y="135">Licht + Wasser + CO₂</text><text x="120" y="215">Fotosynthese</text></g><path class="draw-path" d="M630 210 Q550 250 490 250" stroke="'+orange+'" stroke-width="4" fill="none"/>';}
 else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
@@ -977,9 +1007,10 @@ async function coachAskAI(){
   try{
     const selectedMode=document.getElementById("coachMode").value||"standard";
     const mode=selectedMode==="studio"?"school":selectedMode;
+    const studioPrompt=selectedMode==="studio"?"\\n\\nZusatz für das digitale Lernstudio: Erkläre das Thema normal und verständlich. Hänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:\\n[[LERNSTUDIO_BOARD]]\\n{\\\"title\\\":\\\"Kurzer Titel\\\",\\\"paper\\\":\\\"grid|lined|plain\\\",\\\"items\\\":[\\\"Zeichenelemente\\\"]}\\n[[/LERNSTUDIO_BOARD]]\\nitems sind Objekte vom Typ text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill). Koordinaten: x 0–900, y 0–560. Nur einfache fachlich passende Formen und kurze Beschriftungen. Erfinde keine Skizze, wenn sie nicht hilft.\\n" : "";
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
-        question,
+        question:question+studioPrompt,
         history:coachConversation.slice(-16),
         mode,
         topic:"",
@@ -999,8 +1030,10 @@ async function coachAskAI(){
     }
     if(result?.error) throw new Error(result.error);
     if(!result?.answer) throw new Error("Der Lerncoach hat keine Antwort erhalten.");
-    coachConversation.push({role:"user",content:question},{role:"assistant",content:result.answer});
-    if(selectedMode==="studio"||coachStudioActive){coachStudioDraw(typedQuestion||question,result.answer);coachLastStudioAnswer=result.answer;coachStudioSpeak(result.answer);}
+    const studioResponse=(selectedMode==="studio"||coachStudioActive)?coachStudioExtractBoard(result.answer):{answer:result.answer,board:null};
+    const visibleAnswer=studioResponse.answer||result.answer;
+    coachConversation.push({role:"user",content:question},{role:"assistant",content:visibleAnswer});
+    if(selectedMode==="studio"||coachStudioActive){coachStudioDraw(typedQuestion||question,visibleAnswer,studioResponse.board);coachLastStudioAnswer=visibleAnswer;coachStudioSpeak(visibleAnswer);}
     let activeChat=coachChats.find(chat=>chat.id===activeCoachChatId);
     if(!activeChat){activeChat=coachCreateChat();coachChats.unshift(activeChat);activeCoachChatId=activeChat.id;}
     if(activeChat.title==="Neuer Chat")activeChat.title=question.slice(0,48)+(question.length>48?"…":"");
