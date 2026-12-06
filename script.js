@@ -926,7 +926,7 @@ function coachRenderConversation(){
 
 
 // Lernstudio: Sprache, Datei-Text und animiertes Whiteboard
-let coachStudioActive=false, coachAttachedText="", coachLastStudioAnswer="", coachRecognition=null;
+let coachStudioActive=false, coachAttachedText="", coachAttachedImage="", coachLastStudioAnswer="", coachRecognition=null;
 let coachFileReadPromise=Promise.resolve();
 let coachRequestInProgress=false;
 function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -992,9 +992,22 @@ function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webki
 function coachStudioHandleFile(file){
   const label=document.getElementById("coachAttachmentName");
   coachAttachedText="";
-  if(!file){label.textContent="Textdateien bis 200 KB";coachFileReadPromise=Promise.resolve();return;}
-  if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
-  if(!/\\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachFileReadPromise=Promise.resolve();return;}
+  coachAttachedImage="";
+  if(!file){label.textContent="Textdateien bis 200 KB oder Bilder bis 4 MB";coachFileReadPromise=Promise.resolve();return;}
+  const isImage=/^image\\/(jpeg|png|webp)$/i.test(file.type);
+  if(isImage){
+    if(file.size>4_000_000){label.textContent="Bild zu groß (maximal 4 MB).";coachFileReadPromise=Promise.resolve();return;}
+    label.textContent="Bild wird vorbereitet …";
+    coachFileReadPromise=new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=()=>{coachAttachedImage=String(reader.result||"");label.textContent=file.name+" · Bild angehängt";resolve();};
+      reader.onerror=()=>{coachAttachedImage="";label.textContent="Bild konnte nicht gelesen werden.";resolve();};
+      reader.readAsDataURL(file);
+    });
+    return;
+  }
+  if(file.size>200000){label.textContent="Textdatei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
+  if(!/\\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Erlaubt: Textdateien oder Bilder (JPG, PNG, WEBP).";coachFileReadPromise=Promise.resolve();return;}
   label.textContent="Datei wird gelesen …";
   coachFileReadPromise=new Promise(resolve=>{
     const reader=new FileReader();
@@ -1038,6 +1051,7 @@ items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
         question:question+studioPrompt,
+        image:coachAttachedImage||undefined,
         history:coachConversation.slice(-16),
         mode,
         topic:"",
@@ -1067,7 +1081,7 @@ items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,
     activeChat.updatedAt=new Date().toISOString();
     coachSaveChats();
     coachRenderConversation();
-    document.getElementById("coachQuestionInput").value="";if(document.getElementById("coachStudioQuestionInput"))document.getElementById("coachStudioQuestionInput").value="";coachAttachedText="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
+    document.getElementById("coachQuestionInput").value="";if(document.getElementById("coachStudioQuestionInput"))document.getElementById("coachStudioQuestionInput").value="";coachAttachedText="";coachAttachedImage="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
     status.textContent="Antwort erhalten – du kannst direkt nachfragen ✓";
   }catch(error){
     console.warn("Lerncoach KI:",error);
