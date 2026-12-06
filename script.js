@@ -791,11 +791,9 @@ function teacherAnswer(day){
  return ls.length?`${day} hast du folgende Lehrkräfte eingetragen: ${ls.map(x=>`${x.subject}: ${x.teacher}`).join("; ")}.`:`Für ${day} sind noch keine Lehrkräfte im Stundenplan zugeordnet.`;
 }
 
-// Lerncoach: arbeitet mit gespeicherten eigenen Notizen und einer kleinen Wissensbasis.
-let coachQuestions=[];
-let coachQuestionIndex=0;
+// Lerncoach: Chat und Lernstudio.
 const COACH_MODE_KEY="schulplaner-coach-mode";
-const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze alle übermittelten gespeicherten Lernzettel und Notizen. Suche darin gezielt nach passenden Informationen, nenne bei Bedarf das Thema der jeweiligen Notiz und erfinde keine Inhalte, die dort nicht stehen.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
+const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze die in der aktuellen Unterhaltung angehängten Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Ich erkläre dir ein Thema Schritt für Schritt und zeichne die wichtigsten Zusammenhänge auf dem Lernblatt.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
 function coachSetMode(mode){
   const select=document.getElementById("coachMode");
   const valid=Object.prototype.hasOwnProperty.call(coachModeDescriptions,mode)?mode:"standard";
@@ -804,100 +802,6 @@ function coachSetMode(mode){
   document.getElementById("coachModeDescription").textContent=coachModeDescriptions[valid];
 }
 
-let coachLevel=1;
-let coachCorrect=0;
-let coachAnswered=false;
-const coachKnowledge={
-  "prozentrechnung":[
-    {q:"Was beschreibt der Grundwert?",a:"Das Ganze, auf das sich die Prozentangabe bezieht.",wrong:["Den Anteil vom Ganzen","Die Zahl der Prozentpunkte","Die Veränderung pro Zeiteinheit"],why:"Der Grundwert ist das Ganze und entspricht 100 %."},
-    {q:"Wie berechnet man den Prozentwert?",a:"Grundwert × Prozentsatz ÷ 100",wrong:["Grundwert ÷ Prozentsatz × 100","Prozentsatz ÷ Grundwert × 100","Grundwert + Prozentsatz"],why:"Der Prozentwert ist der Anteil: G · p / 100."},
-    {q:"Ein Pullover kostet 80 €. Der Rabatt beträgt 25 %. Wie hoch ist der Rabatt?",a:"20 €",wrong:["15 €","25 €","60 €"],why:"80 · 25 / 100 = 20 €. Der Rabatt beträgt 20 €."},
-    {q:"Ein Preis steigt von 50 € auf 60 €. Wie groß ist die prozentuale Erhöhung?",a:"20 %",wrong:["10 %","15 %","25 %"],why:"Die Erhöhung beträgt 10 €. Bezogen auf 50 € sind das 10 / 50 · 100 = 20 %."}
-  ],
-  "brueche":[
-    {q:"Was ist der Nenner eines Bruchs?",a:"Er gibt an, in wie viele gleich große Teile das Ganze geteilt ist.",wrong:["Er gibt an, wie viele Teile genommen werden","Er ist immer größer als der Zähler","Er zeigt den Wert als Prozentzahl"],why:"Der Nenner steht unten und beschreibt die Anzahl gleich großer Teile."},
-    {q:"Wie lautet 1/2 als Dezimalzahl?",a:"0,5",wrong:["0,2","0,25","1,2"],why:"1 geteilt durch 2 ergibt 0,5."},
-    {q:"Wie viel ist 1/4 + 1/4?",a:"1/2",wrong:["1/8","2/8","1/4"],why:"Bei gleichen Nennern addierst du die Zähler: 1/4 + 1/4 = 2/4 = 1/2."}
-  ],
-  "photosynthese":[
-    {q:"Was benötigen Pflanzen für die Fotosynthese?",a:"Licht, Wasser und Kohlenstoffdioxid.",wrong:["Sauerstoff, Zucker und Dunkelheit","Nur Wasser und Sauerstoff","Salz, Wärme und Stickstoff"],why:"Mit Lichtenergie wandeln Pflanzen Wasser und Kohlenstoffdioxid in energiereiche Stoffe um."},
-    {q:"Welches Gas geben Pflanzen bei der Fotosynthese ab?",a:"Sauerstoff",wrong:["Kohlenstoffdioxid","Stickstoff","Wasserstoff"],why:"Bei der Fotosynthese entsteht Sauerstoff, der an die Umgebung abgegeben wird."}
-  ],
-  "elektrizitaet":[
-    {q:"Was ist die Einheit der elektrischen Stromstärke?",a:"Ampere (A)",wrong:["Volt (V)","Ohm (Ω)","Watt (W)"],why:"Die Stromstärke wird in Ampere gemessen."},
-    {q:"Was misst ein Voltmeter?",a:"Die elektrische Spannung.",wrong:["Die Stromstärke","Den Widerstand direkt","Die elektrische Leistung"],why:"Ein Voltmeter misst die Spannung zwischen zwei Punkten."}
-  ]
-};
-function coachTopicKey(t){const s=normalized(t);if(s.includes("prozent"))return"prozentrechnung";if(s.includes("bruch"))return"brueche";if(s.includes("photo"))return"photosynthese";if(s.includes("elektr")||s.includes("strom")||s.includes("spannung"))return"elektrizitaet";return""}
-function coachSaveNotes(){
-  const topic=document.getElementById("coachTopic").value.trim();
-  const notes=document.getElementById("coachNotes").value.trim();
-  if(!topic&&!notes){document.getElementById("coachStatus").textContent="Bitte gib mindestens ein Thema oder Notizen ein.";return}
-  const key=topic||"Allgemeine Notizen";
-  data.studyNotes=data.studyNotes||{};
-  data.studyNotes[key]={topic,notes,updatedAt:new Date().toISOString()};
-  save();
-  document.getElementById("coachStatus").textContent="Notizen gespeichert ✓";
-}
-function coachLoadNotes(){
-  const topic=document.getElementById("coachTopic").value.trim();
-  const saved=data.studyNotes||{};
-  const match=Object.values(saved).find(x=>normalized(x.topic||"")===normalized(topic));
-  if(match)document.getElementById("coachNotes").value=match.notes||"";
-}
-function coachBuildPersonalContext(){
-  const saved=data.studyNotes&&typeof data.studyNotes==="object"?data.studyNotes:{};
-  const currentTopic=document.getElementById("coachTopic").value.trim();
-  const currentNotes=document.getElementById("coachNotes").value.trim();
-  const entries=Object.entries(saved).map(([key,value])=>({
-    key,
-    topic:String(value?.topic||key||"Allgemeine Notizen").trim(),
-    notes:String(value?.notes||"").trim(),
-    updatedAt:String(value?.updatedAt||"")
-  })).filter(entry=>entry.notes);
-  // Aktuelle Eingaben haben Vorrang vor einer älteren gespeicherten Version desselben Themas.
-  if(currentNotes){
-    const currentKey=currentTopic||"Aktuelle Notizen";
-    const normalizedTopic=normalized(currentTopic);
-    const existing=entries.findIndex(entry=>normalized(entry.topic)===normalizedTopic&&normalizedTopic);
-    const currentEntry={key:currentKey,topic:currentTopic||"Aktuelle Notizen",notes:currentNotes,updatedAt:"9999"};
-    if(existing>=0)entries.splice(existing,1);
-    entries.unshift(currentEntry);
-  }
-  entries.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  const sections=[];
-  let remaining=8000;
-  for(const entry of entries){
-    if(remaining<=0)break;
-    const section="Thema: "+entry.topic+"\\nNotizen:\\n"+entry.notes;
-    const clipped=section.length>remaining?section.slice(0,remaining):section;
-    sections.push(clipped);
-    remaining-=clipped.length+2;
-  }
-  return sections.join("\\n\\n");
-}
-function coachExplain(){
-  const topic=document.getElementById("coachTopic").value.trim()||"dein Thema";
-  const notes=document.getElementById("coachNotes").value.trim();
-  const panel=document.getElementById("coachExplanationPanel");
-  const out=document.getElementById("coachExplanation");
-  const lines=notes.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
-  let text="";
-  if(lines.length){
-    text="<h3>Aus deinen Notizen</h3><ul>"+lines.slice(0,12).map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>";
-    text+="<p><strong>Lerntipp:</strong> Versuche, jede Aussage mit eigenen Worten zu erklären. Markiere Begriffe, die du noch nicht sicher erklären kannst.</p>";
-  }else{
-    const key=coachTopicKey(topic),bank=coachKnowledge[key];
-    if(bank){
-      text="<h3>"+esc(topic)+" – die Grundlagen</h3><ul>"+bank.map(x=>"<li><strong>"+esc(x.q)+"</strong><br>"+esc(x.a)+"</li>").join("")+"</ul>";
-      text+="<p><strong>Lerntipp:</strong> Erkläre zuerst die Grundidee laut in eigenen Worten und rechne oder beantworte danach ein Beispiel ohne Hilfe.</p>";
-    }else{
-      text="<p>Für <strong>"+esc(topic)+"</strong> habe ich noch keine passende allgemeine Erklärung in meiner kleinen Offline-Wissensbasis. Füge deine Hefteinträge oder einen Lernzettel oben ein. Dann kann ich daraus Lernfragen bilden.</p>";
-    }
-  }
-  out.innerHTML=text;
-  panel.hidden=false;
-}
 const COACH_CHAT_PREFIX="schulplaner-coach-chats-v2-";
 const COACH_CHAT_LEGACY_PREFIX="schulplaner-coach-chat-v1-";
 const COACH_MAX_CHATS=20;
@@ -1004,33 +908,9 @@ function coachDeleteChat(id){
   coachSaveChats();
 }
 function coachRenderChatList(){
-  const list=document.getElementById("coachChatList");
-  if(!list)return;
-  list.replaceChildren();
-  if(!coachChats.length){
-    const empty=document.createElement("p");
-    empty.className="muted small-note";
-    empty.textContent="Noch keine gespeicherten Chats. Starte mit „Neuer Chat“ oder stelle deine erste Frage.";
-    list.appendChild(empty);
-    return;
-  }
-  coachChats.forEach((chat,index)=>{
-    const row=document.createElement("div");
-    row.className="coach-chat-row"+(chat.id===activeCoachChatId?" active":"");
-    const open=document.createElement("button");
-    open.type="button";
-    open.className="coach-chat-open";
-    open.textContent=(index+1)+". "+chat.title;
-    open.addEventListener("click",()=>coachOpenChat(chat.id));
-    const del=document.createElement("button");
-    del.type="button";
-    del.className="coach-chat-delete";
-    del.textContent="Löschen";
-    del.setAttribute("aria-label","Chat löschen: "+chat.title);
-    del.addEventListener("click",()=>coachDeleteChat(chat.id));
-    row.append(open,del);
-    list.appendChild(row);
-  });
+  const select=document.getElementById("coachChatSelect");if(!select)return;select.replaceChildren();
+  if(!coachChats.length){const o=document.createElement("option");o.value="";o.textContent="Noch keine Chats vorhanden";select.appendChild(o);return;}
+  coachChats.forEach((chat,index)=>{const o=document.createElement("option");o.value=chat.id;o.textContent=(index+1)+". "+chat.title;o.selected=chat.id===activeCoachChatId;select.appendChild(o);});
 }
 function coachRenderConversation(){
   const out=document.getElementById("coachExplanation");
@@ -1044,27 +924,304 @@ function coachRenderConversation(){
   });
 }
 
+
+// Lernstudio: Sprache, Datei-Text und animiertes Whiteboard
+let coachStudioActive=false, coachAttachedText="", coachAttachedImage="", coachLastStudioAnswer="", coachRecognition=null;
+let coachFileReadPromise=Promise.resolve();
+let coachRequestInProgress=false;
+function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function coachStudioOpen(){coachStudioActive=true;document.getElementById("coachStudio").hidden=false;document.body.classList.add("coach-studio-open");coachStudioSetPaper("");document.getElementById("coachStudioStatus").textContent="Stell eine Frage – ich erkläre und zeichne mit.";}
+function coachStudioClose(){coachStudioStopPlayback();coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
+function coachStudioSetPaper(topic){
+  const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");
+  const subjects=[
+    {name:"MATHEMATIK",pattern:/mathe|mathematik|prozent|bruch|dezimal|gleichung|rechnung|pythag|geometr|formel|zahl|zahlenstrahl|multiplik|division|addier|subtrah|fläche|umfang|volumen|funktion|term|potenz|wurzel/},
+    {name:"DEUTSCH",pattern:/deutsch|grammatik|rechtschreib|aufsatz|interpretation|satzglied|wortart|komma|textanalyse/},
+    {name:"ENGLISCH",pattern:/englisch|english|vokabel|grammar|tenses|simple past|present perfect/},
+    {name:"BIOLOGIE",pattern:/biologie|pflanze|zelle|fotosynth|körper|organ|ökosystem/},
+    {name:"CHEMIE",pattern:/chemie|reaktion|atom|molekül|periodensystem/},
+    {name:"PHYSIK",pattern:/physik|kraft|energie|stromkreis|spannung|geschwindigkeit|bewegung/},
+    {name:"GESCHICHTE",pattern:/geschichte|histor|mittelalter|römer|revolution/},
+    {name:"GEOGRAPHIE",pattern:/geographie|geografie|erdkunde|klima|kontinent|karte/}
+  ];
+  const found=subjects.find(s=>s.pattern.test(t)),plain=/kunst|zeichnung|bild|skizze frei/.test(t),math=found?.name==="MATHEMATIK";
+  p.classList.toggle("lined",!math&&!plain);p.classList.toggle("plain",plain);
+  l.textContent=plain?"FREIES BLATT":math?"MATHEMATIK · KARIERT":found?found.name+" · LINIERT":"LERNSTUDIO · KARIERT";
+  document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";
+}
+function coachStudioSvg(content){const svg=document.getElementById("coachStudioCanvas");svg.innerHTML=content;svg.querySelectorAll(".draw-path").forEach((p,i)=>{try{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n;p.style.animation="studioDraw .9s ease "+(i*.22)+"s forwards";}catch{}});svg.querySelectorAll(".draw-item").forEach((x,i)=>x.style.animation="studioFade .45s ease "+(i*.18)+"s both");}
+function coachStudioNumber(value,min,max,fallback=0){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
+function coachStudioExtractBoard(raw){
+  const source=String(raw||"");
+  const stepsMatch=source.match(/\[\[LERNSTUDIO_STEPS\]\]([\s\S]*?)\[\[\/LERNSTUDIO_STEPS\]\]/i);
+  if(stepsMatch){
+    try{
+      const data=JSON.parse(stepsMatch[1].trim());
+      if(data&&Array.isArray(data.steps)){
+        const steps=data.steps.slice(0,8).map(step=>({text:String(step?.text||"").trim().slice(0,420),items:Array.isArray(step?.items)?step.items.slice(0,12):[]})).filter(step=>step.text||step.items.length);
+        if(steps.length)return{answer:source.replace(stepsMatch[0],"").trim(),board:{title:String(data.title||"Gemeinsam lernen").slice(0,70),paper:["grid","lined","plain"].includes(data.paper)?data.paper:"grid",steps}};
+      }
+    }catch{}
+    return{answer:source.replace(stepsMatch[0],"").trim(),board:null};
+  }
+  const match=source.match(/\[\[LERNSTUDIO_BOARD\]\]([\s\S]*?)\[\[\/LERNSTUDIO_BOARD\]\]/i);
+  if(!match)return{answer:source.trim(),board:null};
+  try{const board=JSON.parse(match[1].trim());if(!board||!Array.isArray(board.items))return{answer:source.replace(match[0],"").trim(),board:null};return{answer:source.replace(match[0],"").trim(),board:{title:String(board.title||"Gemeinsam lernen").slice(0,70),paper:["grid","lined","plain"].includes(board.paper)?board.paper:"grid",items:board.items.slice(0,35)}};}catch{return{answer:source.replace(match[0],"").trim(),board:null};}
+}
+function coachStudioRenderPlan(plan,append=false){
+  if(!plan||!Array.isArray(plan.items))return false;
+  const svg=document.getElementById("coachStudioCanvas"),ns="http://www.w3.org/2000/svg";
+  const allowedColors=new Set(["#2457a6","#26364e","#27845b","#d18a28","#b84b55","#6b55a5","#ffffff","#5b9b65","#111827"]);
+  const color=value=>allowedColors.has(String(value||"").toLowerCase())?String(value).toLowerCase():"#26364e";
+  const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));return el;};
+  if(!append)svg.replaceChildren();
+  const firstNewChild=svg.children.length;
+  let drawnCount=0;
+  if(plan.title){const title=make("text",{x:48,y:58,fill:"#2457a6","font-size":27,"font-weight":700,class:"draw-item"});title.textContent=plan.title;svg.append(title);}
+  plan.items.forEach(item=>{
+    if(!item||typeof item!=="object")return;
+    const type=String(item.type||""),stroke=color(item.color),fill=item.fill===true?stroke:"none";let el=null;
+    if(type==="text"){el=make("text",{x:coachStudioNumber(item.x,15,870,70),y:coachStudioNumber(item.y,30,540,110),fill:stroke,"font-size":coachStudioNumber(item.size,12,34,21),"font-weight":item.bold?"700":"400",class:"draw-item"});el.textContent=String(item.text||"").slice(0,150);}
+    else if(type==="line"||type==="arrow"){const x1=coachStudioNumber(item.x1,0,900),y1=coachStudioNumber(item.y1,0,560),x2=coachStudioNumber(item.x2,0,900),y2=coachStudioNumber(item.y2,0,560);el=make("line",{x1,y1,x2,y2,stroke,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round",class:"draw-path"});if(type==="arrow")svg.append(make("circle",{cx:x2,cy:y2,r:5,fill:stroke,class:"draw-item"}));}
+    else if(type==="rect")el=make("rect",{x:coachStudioNumber(item.x,0,900),y:coachStudioNumber(item.y,0,560),width:coachStudioNumber(item.width,1,500,120),height:coachStudioNumber(item.height,1,400,70),rx:8,stroke,fill,"stroke-width":3,class:"draw-item"});
+    else if(type==="circle")el=make("circle",{cx:coachStudioNumber(item.x,0,900),cy:coachStudioNumber(item.y,0,560),r:coachStudioNumber(item.radius,2,160,30),stroke,fill,"stroke-width":3,class:"draw-item"});
+    else if(type==="path"){const d=String(item.d||"");if(!d||d.length>500||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\s]+$/.test(d))return;el=make("path",{d,stroke,fill,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round","stroke-linejoin":"round",class:"draw-path"});}
+    if(el){svg.append(el);drawnCount++;if(!el.classList.contains("draw-path"))el.classList.add("draw-item");}
+  });
+  if(!drawnCount){if(!append)svg.replaceChildren();return false;}
+  Array.from(svg.children).slice(firstNewChild).forEach(node=>{
+    if(node.matches?.(".draw-path")){try{const length=node.getTotalLength();node.style.strokeDasharray=length;node.style.strokeDashoffset=length;node.style.animation="studioDraw .9s ease forwards";}catch{}}
+    if(node.matches?.(".draw-item"))node.style.animation="studioFade .4s ease both";
+    node.querySelectorAll?.(".draw-path").forEach(path=>{try{const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;path.style.animation="studioDraw .9s ease forwards";}catch{}});
+    node.querySelectorAll?.(".draw-item").forEach(item=>item.style.animation="studioFade .4s ease both");
+  });
+  return true;
+}
+function coachStudioDraw(question,answer,boardPlan=null){const topic=String(question||"").toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
+if(boardPlan){if(["grid","lined","plain"].includes(boardPlan.paper)){document.getElementById("coachStudioPaper").classList.toggle("lined",boardPlan.paper==="lined");document.getElementById("coachStudioPaper").classList.toggle("plain",boardPlan.paper==="plain");document.getElementById("coachStudioPaperLabel").textContent=boardPlan.paper==="grid"?"LERNBLATT · KARIERT":boardPlan.paper==="lined"?"LERNBLATT · LINIERT":"LERNBLATT · FREI";}if(coachStudioRenderPlan(boardPlan)){document.getElementById("coachStudioSubject").textContent=boardPlan.title||"Dein digitales Lernblatt";document.getElementById("coachStudioStatus").textContent="Die KI hat eine passende Skizze erstellt. Du kannst direkt nachfragen.";return;}}
+if(/pythag|rechtwinklig|dreieck/.test(q)){d='<g fill="none" stroke="'+blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M145 420 L145 145 L555 420 Z"/><path class="draw-path" d="M145 385 L180 385 L180 420" stroke="'+orange+'" stroke-width="3"/><path class="draw-path" d="M145 420 L145 145" stroke="'+green+'"/><path class="draw-path" d="M145 420 L555 420" stroke="'+green+'"/></g><g class="draw-item" fill="'+dark+'" font-size="29" font-weight="700"><text x="105" y="280">a</text><text x="340" y="462">b</text><text x="370" y="260">c</text></g><g class="draw-item" fill="'+dark+'" font-size="27"><text x="145" y="80">Rechtwinkliges Dreieck</text><text x="145" y="510">a² + b² = c²</text></g><g class="draw-item" fill="'+green+'" font-size="20"><text x="195" y="385">90°</text><text x="585" y="235">c = Hypotenuse</text></g>';}
+else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+green+'" stroke-width="8" fill="none" stroke-linecap="round"><path class="draw-path" d="M420 420 L420 220"/><path class="draw-path" d="M420 315 L350 255 M420 285 L485 225"/></g><g class="draw-item" fill="#5b9b65"><circle cx="420" cy="175" r="75"/><circle cx="360" cy="205" r="48"/><circle cx="480" cy="205" r="48"/></g><g class="draw-item" fill="'+orange+'"><circle cx="690" cy="115" r="43"/></g><g class="draw-item" fill="'+dark+'" font-size="24"><text x="325" y="480">Pflanze</text><text x="635" y="185">Sonne</text><text x="120" y="135">Licht + Wasser + CO₂</text><text x="120" y="215">Fotosynthese</text></g><path class="draw-path" d="M630 210 Q550 250 490 250" stroke="'+orange+'" stroke-width="4" fill="none"/>';}
+else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
+coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
+let coachStudioPlaybackToken=0;
+function coachStudioStopPlayback(){
+  coachStudioPlaybackToken++;
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+}
+function coachStudioPlaySteps(board){
+  coachStudioStopPlayback();
+  const token=coachStudioPlaybackToken,steps=board.steps||[];
+  const paper=board.paper||"grid";
+  document.getElementById("coachStudioPaper").classList.toggle("lined",paper==="lined");
+  document.getElementById("coachStudioPaper").classList.toggle("plain",paper==="plain");
+  document.getElementById("coachStudioPaperLabel").textContent=paper==="grid"?"LERNBLATT · KARIERT":paper==="lined"?"LERNBLATT · LINIERT":"LERNBLATT · FREI";
+  document.getElementById("coachStudioSubject").textContent=board.title||"Dein digitales Lernblatt";
+  const svg=document.getElementById("coachStudioCanvas");svg.replaceChildren();
+  if(board.title){const title=document.createElementNS("http://www.w3.org/2000/svg","text");title.setAttribute("x","48");title.setAttribute("y","58");title.setAttribute("fill","#2457a6");title.setAttribute("font-size","27");title.setAttribute("font-weight","700");title.textContent=board.title;svg.append(title);}
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
+    steps.forEach(step=>coachStudioRenderPlan({items:step.items},true));
+    document.getElementById("coachStudioStatus").textContent="Zeichnung erstellt. Sprachausgabe wird in diesem Browser nicht unterstützt.";
+    return;
+  }
+  let index=0;
+  const speakNext=()=>{
+    if(token!==coachStudioPlaybackToken||index>=steps.length){
+      if(token===coachStudioPlaybackToken)document.getElementById("coachStudioStatus").textContent="Erklärung und Tafelbild sind fertig. Du kannst direkt nachfragen.";
+      return;
+    }
+    const step=steps[index++];
+    const utterance=new SpeechSynthesisUtterance(step.text||" ");
+    utterance.lang="de-DE";utterance.rate=.94;
+    const voice=window.speechSynthesis.getVoices().find(item=>item.lang?.toLowerCase().startsWith("de"));
+    if(voice)utterance.voice=voice;
+    utterance.onstart=()=>{
+      if(token!==coachStudioPlaybackToken)return;
+      if(step.items.length)coachStudioRenderPlan({items:step.items},true);
+      document.getElementById("coachStudioStatus").textContent="Erkläre Schritt "+index+" von "+steps.length+" …";
+    };
+    utterance.onend=speakNext;
+    utterance.onerror=event=>{
+      if(token!==coachStudioPlaybackToken)return;
+      if(event.error==="canceled"||event.error==="interrupted")return;
+      document.getElementById("coachStudioStatus").textContent="Sprachausgabe unterbrochen. Du kannst die Erklärung erneut starten.";
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+  speakNext();
+}
+function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
+function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
+function coachLoadScript(src,globalName){
+  if(window[globalName])return Promise.resolve(window[globalName]);
+  const key="__coachScript_"+globalName;
+  if(window[key])return window[key];
+  window[key]=new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    script.src=src;
+    script.async=true;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error("Bibliothek konnte nicht geladen werden."));
+    script.onerror=()=>reject(new Error("Bibliothek konnte nicht geladen werden."));
+    document.head.appendChild(script);
+  });
+  return window[key];
+}
+async function coachExtractPdfText(file){
+  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  if(pdf.numPages>20)throw new Error("PDF hat zu viele Seiten (maximal 20).");
+  const pages=[];
+  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+    const page=await pdf.getPage(pageNumber);
+    const content=await page.getTextContent();
+    const lines=content.items.map(item=>typeof item.str==="string"?item.str:"").filter(Boolean);
+    pages.push(lines.join(" "));
+    if(pages.join("\n").length>=30000)break;
+  }
+  return pages.join("\n\n").slice(0,30000);
+}
+async function coachExtractScannedPdfText(file){
+  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  if(pdf.numPages>20)throw new Error("PDF hat zu viele Seiten (maximal 20).");
+  const pageCount=Math.min(pdf.numPages,5);
+  const Tesseract=await coachLoadScript("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js","Tesseract");
+  const worker=await Tesseract.createWorker("deu+eng",1,{
+    logger:message=>{
+      if(message.status==="recognizing text"){
+        const percent=Math.round((message.progress||0)*100);
+        const label=document.getElementById("coachAttachmentName");
+        if(label)label.textContent="Scan wird erkannt … "+percent+" %";
+      }
+    }
+  });
+  const pages=[];
+  try{
+    for(let pageNumber=1;pageNumber<=pageCount;pageNumber++){
+      const page=await pdf.getPage(pageNumber);
+      const base=page.getViewport({scale:1});
+      const scale=Math.min(1.6,2000/Math.max(base.width,base.height));
+      const viewport=page.getViewport({scale:Math.max(1,scale)});
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.ceil(viewport.width);
+      canvas.height=Math.ceil(viewport.height);
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      await page.render({canvasContext:context,viewport}).promise;
+      const result=await worker.recognize(canvas);
+      const text=String(result.data.text||"").trim();
+      if(text)pages.push("Seite "+pageNumber+":\n"+text);
+      canvas.width=0;canvas.height=0;
+      page.cleanup();
+      const label=document.getElementById("coachAttachmentName");
+      if(label)label.textContent="Scan wird erkannt … Seite "+pageNumber+" von "+pageCount;
+      if(pages.join("\n\n").length>=30000)break;
+    }
+  }finally{
+    await worker.terminate();
+  }
+  const extracted=pages.join("\n\n").slice(0,30000);
+  if(pdf.numPages>pageCount&&extracted) return extracted+"\n\n(Hinweis: OCR wurde auf die ersten 5 Seiten begrenzt.)";
+  return extracted;
+}
+async function coachExtractDocxText(file){
+  const mammoth=await coachLoadScript("https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js","mammoth");
+  const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+  return String(result.value||"").slice(0,30000);
+}
+function coachStudioHandleFile(file){
+  const label=document.getElementById("coachAttachmentName");
+  coachAttachedText="";
+  coachAttachedImage="";
+  if(!file){label.textContent="Text bis 200 KB · PDF/DOCX bis 8 MB · Bilder bis 4 MB";coachFileReadPromise=Promise.resolve();return;}
+  const name=String(file.name||"").toLowerCase();
+  const isImage=/^image\/(jpeg|png|webp)$/i.test(file.type)||/\.(jpg|jpeg|png|webp)$/i.test(name);
+  if(isImage){
+    if(file.size>4_000_000){label.textContent="Bild zu groß (maximal 4 MB).";coachFileReadPromise=Promise.resolve();return;}
+    label.textContent="Bild wird vorbereitet …";
+    coachFileReadPromise=new Promise(resolve=>{
+      const reader=new FileReader();
+      reader.onload=()=>{coachAttachedImage=String(reader.result||"");label.textContent=file.name+" · Bild angehängt";resolve();};
+      reader.onerror=()=>{coachAttachedImage="";label.textContent="Bild konnte nicht gelesen werden.";resolve();};
+      reader.readAsDataURL(file);
+    });
+    return;
+  }
+  const isPdf=/\.pdf$/i.test(name)||file.type==="application/pdf";
+  const isDocx=/\.docx$/i.test(name)||file.type==="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if(isPdf||isDocx){
+    if(file.size>8_000_000){label.textContent="Dokument zu groß (maximal 8 MB).";coachFileReadPromise=Promise.resolve();return;}
+    label.textContent=(isPdf?"PDF":"Word-Datei")+" wird ausgelesen …";
+    coachFileReadPromise=(async()=>{
+      try{
+        let extracted=isPdf?await coachExtractPdfText(file):await coachExtractDocxText(file);
+        if(isPdf&&!extracted.trim()){
+          label.textContent="Gescannter PDF-Text wird per OCR erkannt …";
+          extracted=await coachExtractScannedPdfText(file);
+        }
+        if(!extracted.trim()){
+          label.textContent=isPdf?"Im PDF wurde kein lesbarer Text erkannt. Bei Handschrift kann die Erkennung ungenau sein.":"Kein lesbarer Text in der Word-Datei gefunden.";
+          return;
+        }
+        coachAttachedText=extracted;
+        label.textContent=file.name+" · "+(isPdf?"Text erkannt":"Text ausgelesen");
+      }catch(error){
+        console.warn("Dokument konnte nicht ausgelesen werden:",error);
+        label.textContent=(isPdf?"PDF":"DOCX")+" konnte nicht gelesen werden. Bitte Datei prüfen oder als Bild anhängen.";
+      }
+    })();
+    return;
+  }
+  if(file.size>200000){label.textContent="Textdatei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
+  if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(name)){label.textContent="Erlaubt: Textdateien, PDF, DOCX oder Bilder (JPG/PNG/WEBP).";coachFileReadPromise=Promise.resolve();return;}
+  label.textContent="Datei wird gelesen …";
+  coachFileReadPromise=new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>{coachAttachedText=String(reader.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";resolve();};
+    reader.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";resolve();};
+    reader.readAsText(file);
+  });
+}
+
 async function coachAskAI(){
-  const question=document.getElementById("coachQuestionInput").value.trim();
+  if(coachRequestInProgress)return;
+  await coachFileReadPromise;
+  const typedQuestion=(coachStudioActive?document.getElementById("coachStudioQuestionInput").value:document.getElementById("coachQuestionInput").value).trim();
+  const question=[typedQuestion,coachAttachedText?("\n\nAngehängte Datei:\n"+coachAttachedText):""].join("").trim();
   const panel=document.getElementById("coachExplanationPanel");
   const out=document.getElementById("coachExplanation");
   const status=document.getElementById("coachStatus");
   if(!question){status.textContent="Schreib zuerst eine Frage in das Feld.";return}
   if(!currentUser||!supabaseClient){status.textContent="Für die echte KI musst du angemeldet sein. Deine bisherigen Offline-Lernfunktionen bleiben verfügbar.";return}
+  coachRequestInProgress=true;
   const button=document.getElementById("coachAskButton");
+  const studioSendButton=document.getElementById("coachStudioSend");
   button.disabled=true;
+  if(studioSendButton)studioSendButton.disabled=true;
   button.textContent="Lerncoach denkt nach …";
   status.textContent="Deine Frage wird zusammen mit dem bisherigen Gespräch übermittelt.";
   panel.hidden=false;
   try{
-    const mode=document.getElementById("coachMode").value||"standard";
+    const selectedMode=document.getElementById("coachMode").value||"standard";
+    const mode=selectedMode==="studio"?"school":selectedMode;
+    const studioPrompt=selectedMode==="studio"?`
+Zusatz für das digitale Lernstudio:
+Arbeite selbstständig mit deinem gesamten Fachwissen und leite die passende Erklärung und den Lösungsweg eigenständig aus der Frage ab. Du bist NICHT auf vorgefertigte Beispiele, eine feste Sammlung von Zeichnungen oder vom Nutzer gelieferte Lösungswege beschränkt. Wenn jemand zum Beispiel eine Aufgabe zu Prozentrechnung, Brüchen, Grammatik, Physik oder einem anderen Thema stellt, finde selbst heraus, welcher fachlich richtige und verständliche Weg dazu passt, und erkläre ihn.
+Ein vom Nutzer gezeigter eigener Schulweg (in der Frage beschrieben oder in angehängten Unterlagen enthalten) ist eine zusätzliche Möglichkeit: Erkenne ihn, wenn er tatsächlich vorhanden ist, und erkläre dann auf Wunsch genau mit diesem Weg. Nutze ihn nicht automatisch statt deines eigenen Wissens und erfinde niemals einen angeblich persönlichen Schulweg. Wenn ausdrücklich nach dem eigenen Schulweg gefragt wird, dieser aber nicht mitgeschickt wurde, bitte kurz darum, ihn als Beispiel oder Foto/Text zu zeigen. Wenn der gezeigte Weg einen Fehler enthält, erkläre freundlich und konkret, wo er abweicht.
+Stimme Erklärung und Zeichnung aufeinander ab. Erstelle selbstständig eine passende Skizze, Tabelle, Zahlenstrahl, Rechenanordnung, Ablaufgrafik oder andere hilfreiche Darstellung – je nachdem, was die Aufgabe wirklich benötigt. Nicht jedes Thema braucht eine Zeichnung; erzwinge dann keine unpassende Grafik.\nGestalte das Lernblatt fachlich konkret statt dekorativ: Bei Mathematik zeige die gegebenen Werte, den passenden Rechenweg und das Ergebnis in klar getrennten Zeilen; bei Prozentrechnung nutze bei Bedarf Grundwert/Prozentwert/Prozentsatz oder einen nachvollziehbaren Dreisatz; bei Brüchen zeige Zähler und Nenner sauber übereinander; bei Geometrie beschrifte relevante Seiten und Winkel. Bei Grammatik ordne Beispiele den passenden Satzgliedern oder Wortarten zu; bei Naturwissenschaften beschrifte Bauteile, Stoffe oder Prozessschritte und nutze Pfeile für Zusammenhänge; bei Geschichte oder Geographie nutze eine Zeitleiste, Ursache-Wirkungs-Kette oder beschriftete Übersicht, wenn das besser passt. Verwende kurze Beschriftungen, gut lesbare Schriftgrößen und verteile Elemente mit Abstand über das Blatt. Zeichne keine Inhalte, die deiner Erklärung widersprechen.\nHänge danach einen maschinenlesbaren Zeichen- und Sprechplan an. Bevorzuge die Schrittform, damit das Lernstudio passend zur Sprachausgabe zeichnet. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
+[[LERNSTUDIO_STEPS]]
+{"title":"Kurzer Titel","paper":"grid|lined|plain","steps":[{"text":"Gesprochener Erklärungssatz für diesen Schritt.","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}]}
+[[/LERNSTUDIO_STEPS]]
+Jeder Schritt enthält einen kurzen, natürlich gesprochenen Text und nur die Zeichenobjekte, die während dieses Schritts neu erscheinen sollen. Ordne die Schritte in der fachlich richtigen Reihenfolge. Verwende höchstens 8 Schritte und höchstens 12 Zeichenobjekte pro Schritt. Zeichne keine Inhalte, die noch nicht erklärt wurden. Zeichenobjekte dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Wenn eine schrittweise Zeichnung nicht sinnvoll ist, verwende stattdessen das bisherige LERNSTUDIO_BOARD-Format.
+` : "";
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
-        question,
+        question:question+studioPrompt,
+        image:coachAttachedImage||undefined,
         history:coachConversation.slice(-16),
         mode,
-        topic:document.getElementById("coachTopic").value.trim(),
-        notes:mode==="personal"?coachBuildPersonalContext():document.getElementById("coachNotes").value.trim(),
+        topic:"",
+        notes:"",
         classLevel:data.profile?.klass||data.profile?.className||""
       }
     });
@@ -1080,14 +1237,21 @@ async function coachAskAI(){
     }
     if(result?.error) throw new Error(result.error);
     if(!result?.answer) throw new Error("Der Lerncoach hat keine Antwort erhalten.");
-    coachConversation.push({role:"user",content:question},{role:"assistant",content:result.answer});
+    const studioResponse=(selectedMode==="studio"||coachStudioActive)?coachStudioExtractBoard(result.answer):{answer:result.answer,board:null};
+    const visibleAnswer=studioResponse.answer||result.answer;
+    coachConversation.push({role:"user",content:question},{role:"assistant",content:visibleAnswer});
+    if(selectedMode==="studio"||coachStudioActive){
+      if(studioResponse.board?.steps?.length)coachStudioPlaySteps(studioResponse.board);
+      else{coachStudioDraw(typedQuestion||question,visibleAnswer,studioResponse.board);coachStudioSpeak(visibleAnswer);}
+      coachLastStudioAnswer=visibleAnswer;
+    }
     let activeChat=coachChats.find(chat=>chat.id===activeCoachChatId);
     if(!activeChat){activeChat=coachCreateChat();coachChats.unshift(activeChat);activeCoachChatId=activeChat.id;}
     if(activeChat.title==="Neuer Chat")activeChat.title=question.slice(0,48)+(question.length>48?"…":"");
     activeChat.updatedAt=new Date().toISOString();
     coachSaveChats();
     coachRenderConversation();
-    document.getElementById("coachQuestionInput").value="";
+    document.getElementById("coachQuestionInput").value="";if(document.getElementById("coachStudioQuestionInput"))document.getElementById("coachStudioQuestionInput").value="";coachAttachedText="";coachAttachedImage="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
     status.textContent="Antwort erhalten – du kannst direkt nachfragen ✓";
   }catch(error){
     console.warn("Lerncoach KI:",error);
@@ -1098,90 +1262,31 @@ async function coachAskAI(){
     status.textContent="Die KI-Verbindung konnte die Frage gerade nicht beantworten.";
   }finally{
     button.disabled=false;
-    button.textContent="Frage an Lerncoach senden";
+    button.textContent="Senden ↑";
+    if(studioSendButton)studioSendButton.disabled=false;
+    coachRequestInProgress=false;
   }
-}
-function coachBuildQuestions(){
-  const topic=document.getElementById("coachTopic").value.trim()||"dein Thema";
-  const notes=document.getElementById("coachNotes").value.trim();
-  const facts=notes.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.split(/\s+/).length>=6);
-  const key=coachTopicKey(topic);
-  let qs=[];
-  if(facts.length){
-    const chosen=facts.slice(0,8);
-    qs=chosen.map((fact,i)=>{
-      const words=fact.replace(/[“”„"()]/g,"").split(/\s+/);
-      const candidates=words.filter(w=>w.length>=5&&!/^(diese|dieser|welche|wurde|werden|haben|einer|eines|einem|einen|damit|dabei|durch)$/i.test(w));
-      const answer=(candidates.sort((a,b)=>b.length-a.length)[0]||words[Math.max(1,Math.floor(words.length/2))]).replace(/[.,;:!?]+$/,"");
-      const masked=fact.replace(new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),"________");
-      const pool=[...new Set(words.filter(w=>w.length>=4&&w.toLowerCase()!==answer.toLowerCase()))].slice(0,3);
-      while(pool.length<3)pool.push(["Beispiel","Vorgang","Ergebnis","Begriff","Ursache"][pool.length]);
-      const options=[answer,...pool].sort(()=>Math.random()-.5);
-      return {q:"Ergänze den fehlenden Begriff: "+masked,a:answer,options,why:"In deinen Notizen steht: „"+fact+"“.",difficulty:words.length};
-    });
-  } else if(key) qs=coachKnowledge[key].map(x=>({q:x.q,a:x.a,options:[x.a,...x.wrong].sort(()=>Math.random()-.5),why:x.why}));
-  return qs;
-}
-function coachStart(){
-  coachSaveNotes();
-  coachQuestions=coachBuildQuestions();
-  if(!coachQuestions.length){
-    document.getElementById("coachStatus").textContent="Ich brauche Notizen mit ein paar vollständigen Sätzen oder ein Thema aus der Offline-Wissensbasis (Prozentrechnung, Brüche, Fotosynthese oder Elektrizität).";
-    return;
-  }
-  coachQuestionIndex=0;coachLevel=1;coachCorrect=0;coachAnswered=false;
-  document.getElementById("coachQuizPanel").hidden=false;
-  coachRenderQuestion();
-  document.getElementById("coachQuizPanel").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function coachRenderQuestion(){
-  const q=coachQuestions[coachQuestionIndex];if(!q)return;
-  coachAnswered=false;
-  document.getElementById("coachQuizTitle").textContent="Frage "+(coachQuestionIndex+1)+" von "+coachQuestions.length;
-  document.getElementById("coachLevel").textContent="Level "+coachLevel+" · "+(coachLevel===1?"Einstieg":coachLevel===2?"Vertiefung":"Knifflig");
-  document.getElementById("coachProgressFill").style.width=(coachQuestionIndex/coachQuestions.length*100)+"%";
-  document.getElementById("coachQuestion").textContent=q.q;
-  document.getElementById("coachFeedback").textContent="";
-  document.getElementById("coachOptions").innerHTML=q.options.map((o,i)=>'<button type="button" class="coach-option" data-coach-option="'+i+'">'+esc(o)+'</button>').join("");
-  document.querySelectorAll("[data-coach-option]").forEach(b=>b.onclick=()=>coachAnswer(Number(b.dataset.coachOption)));
-  document.getElementById("coachNextButton").disabled=true;
-  document.getElementById("coachNextButton").textContent=coachQuestionIndex===coachQuestions.length-1?"Ergebnis anzeigen":"Nächste Frage";
-  document.getElementById("coachScore").textContent="Richtig: "+coachCorrect+" von "+coachQuestionIndex+" beantworteten Fragen.";
-}
-function coachAnswer(index){
-  if(coachAnswered)return;coachAnswered=true;
-  const q=coachQuestions[coachQuestionIndex],chosen=q.options[index],correct=normalized(chosen)===normalized(q.a);
-  if(correct){coachCorrect++;coachLevel=Math.min(3,coachLevel+1)}else{coachLevel=Math.max(1,coachLevel-1)}
-  document.querySelectorAll("[data-coach-option]").forEach((b,i)=>{b.disabled=true;if(normalized(q.options[i])===normalized(q.a))b.classList.add("is-correct");else if(i===index)b.classList.add("is-wrong")});
-  document.getElementById("coachFeedback").textContent=(correct?"Richtig! ":"Noch nicht ganz. Die passende Antwort ist: "+q.a+". ")+q.why;
-  document.getElementById("coachNextButton").disabled=false;
-  document.getElementById("coachScore").textContent="Richtig: "+coachCorrect+" von "+(coachQuestionIndex+1)+" · aktuelles Level "+coachLevel+".";
-}
-function coachNext(){
-  if(coachQuestionIndex<coachQuestions.length-1){
-    const remaining=coachQuestions.slice(coachQuestionIndex+1);
-    remaining.sort((a,b)=>coachLevel===1?a.difficulty-b.difficulty:b.difficulty-a.difficulty);
-    coachQuestions.splice(coachQuestionIndex+1,remaining.length,...remaining);
-    coachQuestionIndex++;coachRenderQuestion();return
-  }
-  document.getElementById("coachQuestion").textContent="Geschafft! Du hast "+coachCorrect+" von "+coachQuestions.length+" Fragen richtig beantwortet.";
-  document.getElementById("coachOptions").innerHTML="";
-  document.getElementById("coachFeedback").textContent=coachCorrect===coachQuestions.length?"Stark! Du kannst die Fragen beim nächsten Mal auf einem höheren Level angehen.":"Schau dir die Erklärungen zu den falschen Antworten noch einmal an und starte eine neue Runde.";
-  document.getElementById("coachProgressFill").style.width="100%";
-  document.getElementById("coachNextButton").disabled=true;
-  document.getElementById("coachScore").textContent="Ergebnis: "+coachCorrect+"/"+coachQuestions.length+" richtig.";
 }
 coachSetMode(localStorage.getItem(COACH_MODE_KEY)||"standard");
-document.getElementById("coachMode").addEventListener("change",event=>coachSetMode(event.target.value));
-document.getElementById("coachSaveButton").addEventListener("click",coachSaveNotes);
-document.getElementById("coachTopic").addEventListener("change",coachLoadNotes);
-document.getElementById("coachExplainButton").addEventListener("click",coachExplain);
+document.getElementById("coachMode").addEventListener("change",event=>{coachSetMode(event.target.value);if(event.target.value==="studio")coachStudioOpen();else if(coachStudioActive)coachStudioClose();});
+
+
+
 document.getElementById("coachAskButton").addEventListener("click",coachAskAI);
 document.getElementById("coachNewChatButton").addEventListener("click",coachStartNewChat);
-document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();coachAskAI()}});
-document.getElementById("coachStartButton").addEventListener("click",coachStart);
-document.getElementById("coachNextButton").addEventListener("click",coachNext);
-document.getElementById("coachStopButton").addEventListener("click",()=>{document.getElementById("coachQuizPanel").hidden=true});
+document.getElementById("coachChatSelect").addEventListener("change",e=>{if(e.target.value)coachOpenChat(e.target.value);});
+document.getElementById("coachFileInput").addEventListener("change",e=>coachStudioHandleFile(e.target.files?.[0]));
+document.getElementById("coachStudioClose").addEventListener("click",coachStudioClose);
+document.getElementById("coachStudioMic").addEventListener("click",coachStudioStartVoice);
+document.getElementById("coachStudioSend").addEventListener("click",()=>{document.getElementById("coachQuestionInput").value=document.getElementById("coachStudioQuestionInput").value;coachAskAI();});
+document.getElementById("coachStudioQuestionInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("coachStudioSend").click();}});
+document.getElementById("coachStudioSpeak").addEventListener("click",()=>coachStudioSpeak(coachLastStudioAnswer));
+document.getElementById("coachStudioStop").addEventListener("click",coachStudioStopPlayback);
+document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioStopPlayback();coachStudioSvg("");coachLastStudioAnswer="";if("speechSynthesis" in window)window.speechSynthesis.cancel();document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
+document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();coachAskAI()}});
+
+
+
 
 render();
 initSupabase();

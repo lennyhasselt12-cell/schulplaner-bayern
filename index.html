@@ -102,33 +102,24 @@
       </section>
 
       <section class="page" id="page-coach">
-        <div class="page-heading"><div><p class="eyebrow">SCHLAU LERNEN</p><h1>Dein Lerncoach 📚</h1><p class="muted">Lerne mit deinen eigenen Notizen und ergänzendem Schulwissen. Die Fragen passen sich deinen Antworten an.</p></div></div>
+        <div class="page-heading"><div><p class="eyebrow">SCHLAU LERNEN</p><h1>Dein Lerncoach 📚</h1><p class="muted">Chatte, lade Lernunterlagen hoch oder lerne im interaktiven Lernstudio.</p></div></div>
         <article class="panel coach-setup">
-          <h2>Dein Lernthema</h2>
-          <div class="form-grid">
-            <label>Modus<select id="coachMode"><option value="standard">Standard – von allem etwas</option><option value="school">Schulmodus – passend zur Klassenstufe</option><option value="general">Allgemeinwissen – Technik, Wissenschaft, Alltag &amp; mehr</option><option value="personal">Persönliches Wissen – deine Notizen im Mittelpunkt</option><option value="learning">Lernmodus – Erklärungen, Übungen &amp; Quiz</option><option value="chat">Unterhaltung – frei sprechen und Ideen austauschen</option><option value="rights">Schülerrechte – Situationen mit Lehrkräften und Schule einschätzen</option></select></label>
-            <label>Fach oder Thema<input id="coachTopic" maxlength="80" placeholder="z. B. Mathe – Prozentrechnung"></label>
-            <label class="wide">Deine Frage an den Lerncoach<input id="coachQuestionInput" placeholder="z. B. Warum ist der Himmel blau?"></label>
-            <div class="coach-actions wide"><button type="button" class="primary-button" id="coachAskButton">Frage an Lerncoach senden</button></div>
-            <label class="wide">Deine Hefteinträge / Lernzettel<textarea id="coachNotes" rows="6" placeholder="Füge hier deine Notizen ein. Der Lerncoach nutzt sie als Grundlage für Erklärungen und Fragen. Du kannst auch ohne Notizen starten."></textarea></label>
-            <div class="coach-actions"><button type="button" class="primary-button" id="coachExplainButton">Thema erklären</button><button type="button" class="secondary-button" id="coachStartButton">Adaptive Abfrage starten</button><button type="button" class="text-button" id="coachSaveButton">Notizen speichern</button></div>
-            <p class="muted small-note" id="coachModeDescription" aria-live="polite">Ich beantworte allgemeine und schulische Fragen vielseitig.</p>
-            <p class="muted small-note" id="coachStatus">Deine Notizen werden in deinem Schulplaner gespeichert und bei aktiver Anmeldung mit deinem Konto synchronisiert.</p>
-          </div>
+          <div class="coach-toolbar"><label class="coach-mode-label">Modus<select id="coachMode">
+            <option value="standard">Standard – von allem etwas</option><option value="school">Schulmodus – passend zur Klassenstufe</option><option value="general">Allgemeinwissen – Technik, Wissenschaft & Alltag</option><option value="personal">Persönliches Wissen – deine gespeicherten Notizen</option><option value="learning">Lernmodus – Erklärungen & Übungen</option><option value="chat">Unterhaltung – freier Chat</option><option value="rights">Schülerrechte – Schule & Alltag</option><option value="studio">✦ Lernstudio – sprechen, sehen & mitzeichnen</option>
+          </select></label><button type="button" class="secondary-button" id="coachNewChatButton">＋ Neuer Chat</button></div>
+          <p class="muted small-note" id="coachModeDescription" aria-live="polite">Ich beantworte allgemeine und schulische Fragen vielseitig.</p>
+          <div class="coach-chat-composer"><textarea id="coachQuestionInput" rows="3" placeholder="Stell deine Frage oder füge hier deinen Lernzettel ein …"></textarea>
+            <div class="coach-composer-bottom"><label class="coach-attach-button" for="coachFileInput">＋ Datei anhängen</label><input id="coachFileInput" type="file" accept=".txt,.md,.csv,.json,.html,.xml,.log,.pdf,.docx,image/jpeg,image/png,image/webp"><span id="coachAttachmentName" class="muted small-note">Text bis 200 KB · PDF/DOCX bis 8 MB · Bilder bis 4 MB.</span><button type="button" class="primary-button" id="coachAskButton">Senden ↑</button></div>
+          </div><p class="muted small-note" id="coachStatus" role="status">Deine Chats werden nach der Anmeldung gespeichert.</p>
         </article>
-        <article class="panel"><div class="panel-heading"><h2>Deine Chats</h2><button type="button" class="secondary-button" id="coachNewChatButton">＋ Neuer Chat</button></div><p class="muted small-note">Bis zu 20 gespeicherte Unterhaltungen. Der neueste Chat steht oben.</p><div id="coachChatList" class="coach-chat-list"></div></article>
-        <article class="panel coach-output" id="coachExplanationPanel" hidden><div class="panel-heading"><h2>Antwort des Lerncoachs</h2><span class="count-pill">Dein gewählter Modus</span></div><div id="coachExplanation" class="coach-answer"></div></article>
-        <article class="panel coach-quiz" id="coachQuizPanel" hidden>
-          <div class="panel-heading"><div><p class="eyebrow">ADAPTIVES TRAINING</p><h2 id="coachQuizTitle">Frage 1</h2></div><span class="count-pill" id="coachLevel">Level 1 · Einstieg</span></div>
-          <div class="coach-progress"><div id="coachProgressFill"></div></div>
-          <p id="coachQuestion" class="coach-question"></p>
-          <div id="coachOptions" class="coach-options"></div>
-          <p id="coachFeedback" class="coach-feedback" aria-live="polite"></p>
-          <div class="coach-actions"><button type="button" class="primary-button" id="coachNextButton" disabled>Nächste Frage</button><button type="button" class="text-button" id="coachStopButton">Abbrechen</button></div>
-          <p class="muted small-note" id="coachScore">Noch keine Antwort.</p>
-        </article>
+        <article class="panel coach-history-panel"><div class="panel-heading"><h2>Gespeicherte Chats</h2><span class="count-pill">Maximal 20</span></div><label class="coach-chat-select-label">Chat auswählen und weiterlesen<select id="coachChatSelect"><option value="">Noch keine Chats vorhanden</option></select></label></article>
+        <article class="panel coach-output" id="coachExplanationPanel" hidden><div class="panel-heading"><h2>Chat</h2></div><div id="coachExplanation" class="coach-answer"></div></article>
+</section>
+      <section class="coach-studio" id="coachStudio" aria-modal="true" role="dialog" aria-labelledby="coachStudioTitle" hidden>
+        <header class="studio-header"><button type="button" class="studio-back" id="coachStudioClose" aria-label="Lernstudio schließen">←</button><div><p class="eyebrow">INTERAKTIV LERNEN</p><h2 id="coachStudioTitle">Lernstudio</h2><span id="coachStudioSubject">Dein digitales Lernblatt</span></div><button type="button" class="studio-clear" id="coachStudioClear">Neues Blatt</button></header>
+        <div class="studio-board-wrap"><div class="studio-paper" id="coachStudioPaper"><div class="studio-paper-label" id="coachStudioPaperLabel">MATHEMATIK · KARIERT</div><svg id="coachStudioCanvas" viewBox="0 0 900 560" role="img" aria-label="Animiertes digitales Lernblatt"></svg></div></div>
+        <footer class="studio-footer"><div class="studio-live-status" id="coachStudioStatus" aria-live="polite">Stell eine Frage – ich erkläre und zeichne mit.</div><div class="studio-chat-input"><textarea id="coachStudioQuestionInput" rows="2" placeholder="Stell deine Frage oder gib eine Rückfrage ein …"></textarea><button type="button" class="primary-button" id="coachStudioSend">Senden ↑</button></div><div class="studio-controls"><button type="button" class="secondary-button" id="coachStudioMic">🎙️ Sprechen</button><button type="button" class="secondary-button" id="coachStudioSpeak">🔊 Vorlesen</button><button type="button" class="secondary-button" id="coachStudioStop">Stimme stoppen</button></div></footer>
       </section>
-
       <section class="page" id="page-assistant">
         <div class="page-heading"><div><p class="eyebrow">DEIN DIGITALER HELFER</p><h1>KI-Assistent ✦</h1><p class="muted">Dein smarter Schulhelfer: Stundenplan, Noten, Termine, Lehrkräfte und Materialien auf einen Blick.</p></div></div>
         <article class="panel assistant-panel"><div class="assistant-intro"><span class="assistant-spark">✦</span><div><h2>Was steht heute an?</h2><p class="muted">Frag ganz normal nach Tagen, einzelnen Stunden, Fächern, Notenschnitten, Proben oder Materialien. Ich werte deine gespeicherten Planerdaten aus und kann auch Uhrzeit und Wetter abrufen. Für völlig freie Gespräche wäre weiterhin ein externer KI-Dienst nötig.</p></div></div><div class="assistant-quick"><button type="button" class="quick-question" data-question="Was steht heute an?">Was steht heute an?</button><button type="button" class="quick-question" data-question="Wie stehen meine Noten?">Wie stehen meine Noten?</button><button type="button" class="quick-question" data-question="Wie spät ist es?">Wie spät ist es?</button><button type="button" class="quick-question" data-question="Wie wird das Wetter heute?">Wetter heute</button></div><div class="chat-log" id="chatLog"><div class="chat-message bot">Hi! Frag mich ganz normal, zum Beispiel: „Wie sieht's mit meinen Noten aus?“ oder „Was hab ich morgen?“</div></div><form id="chatForm" class="chat-form"><input id="chatInput" placeholder="Schreib eine Frage …" autocomplete="off"><button class="primary-button">Senden</button></form></article>

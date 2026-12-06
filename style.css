@@ -354,3 +354,48 @@ body.light .profile-button { background:var(--surface); color:var(--text); }
 /* Lösch-X bei Proben und Terminen: auf Touchscreens gut treffbar */
 .list-row > .delete-button { flex: 0 0 38px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(225,127,138,.35); border-radius: 10px; font-size: 25px; line-height: 1; cursor: pointer; touch-action: manipulation; }
 .list-row > .delete-button:active { transform: scale(.94); }
+
+/* Lerncoach Redesign + Lernstudio */
+.coach-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.coach-mode-label,.coach-chat-select-label{display:grid;gap:7px;min-width:220px;flex:1;color:var(--muted);font-size:11px;font-weight:700}
+#coachMode,#coachChatSelect{width:100%;min-height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit}
+.coach-chat-composer{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+#coachQuestionInput{display:block;width:100%;min-height:110px;padding:15px;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;line-height:1.55;resize:vertical}
+#coachQuestionInput:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+.coach-composer-bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+#coachFileInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.coach-attach-button{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
+#coachAttachmentName{flex:1;min-width:120px;overflow-wrap:anywhere}
+.coach-history-panel,.coach-output{margin-top:16px}
+.coach-chat-select-label{max-width:100%}
+.coach-studio[hidden]{display:none!important}
+.coach-studio{position:fixed;z-index:3000;inset:0;display:flex;flex-direction:column;background:#101827;color:#f4f7ff;padding:0;overflow:hidden}
+body.coach-studio-open{overflow:hidden}
+.studio-header{display:flex;align-items:center;gap:14px;padding:13px 18px;background:#111c31;border-bottom:1px solid #33425e;min-height:76px}
+.studio-header h2{margin:2px 0;font-size:18px}.studio-header .eyebrow{margin:0;color:#93b8f4;font-size:9px;letter-spacing:.13em}.studio-header span{font-size:11px;color:#aebbd0}
+.studio-back,.studio-clear{border:1px solid #3a4c6b;border-radius:11px;background:#1b2a43;color:#f5f7fc;padding:10px 13px;font:inherit;cursor:pointer}.studio-back{font-size:21px}.studio-clear{margin-left:auto;font-size:11px}
+.studio-board-wrap{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;justify-content:center;align-items:flex-start;background:#101827}
+.studio-paper{position:relative;width:min(100%,1050px);min-height:560px;aspect-ratio:900/560;background-color:#fff;color:#26364e;border-radius:5px;box-shadow:0 12px 45px #0005;overflow:hidden;background-image:linear-gradient(#d9e5f3 1px,transparent 1px),linear-gradient(90deg,#d9e5f3 1px,transparent 1px);background-size:24px 24px}
+.studio-paper.lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,#c8d9ed 31px,#c8d9ed 32px)}.studio-paper.plain{background-image:none}
+.studio-paper-label{position:absolute;top:12px;left:20px;color:#7890ad;font-size:9px;font-weight:800;letter-spacing:.12em}
+#coachStudioCanvas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#coachStudioCanvas text{font-family:Arial,sans-serif}
+@keyframes studioDraw{to{stroke-dashoffset:0}}@keyframes studioFade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.studio-footer{padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#111c31;border-top:1px solid #33425e}.studio-live-status{min-height:22px;color:#d6e1f2;font-size:12px;margin-bottom:9px}
+.studio-controls{display:flex;gap:9px;flex-wrap:wrap}.studio-controls button{border-color:#405271;color:#f4f7ff;background:#1b2a43;min-height:42px}
+@media(max-width:650px){.coach-toolbar{align-items:stretch}.coach-toolbar>.secondary-button{width:100%}.coach-composer-bottom{gap:8px}.coach-composer-bottom .primary-button{width:100%}.studio-header{padding:10px 12px;gap:9px}.studio-header h2{font-size:16px}.studio-clear{padding:9px;font-size:10px}.studio-board-wrap{padding:10px;align-items:center}.studio-paper{min-height:390px;width:100%;aspect-ratio:900/560}.studio-footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.studio-controls button{flex:1;min-width:30%}}
+
+
+/* Lernstudio-Eingabe: gut bedienbar auf Touchscreens */
+.studio-chat-input{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end;margin:0 0 10px}
+#coachStudioQuestionInput{display:block;width:100%;min-height:48px;max-height:120px;resize:vertical;padding:11px 12px;border:1px solid #405271;border-radius:11px;background:#0d1729;color:#f4f7ff;font:inherit;line-height:1.45}
+#coachStudioQuestionInput::placeholder{color:#9eacc2}
+#coachStudioQuestionInput:focus{outline:none;border-color:#83aaff;box-shadow:0 0 0 3px #6594ff33}
+#coachStudioSend{min-height:48px;white-space:nowrap}
+#coachStudioSend:disabled{opacity:.55;cursor:wait}
+#coachStudioMic:focus-visible,#coachStudioSpeak:focus-visible,#coachStudioStop:focus-visible,.studio-back:focus-visible,.studio-clear:focus-visible{outline:2px solid #9dbaff;outline-offset:2px}
+@media(max-width:650px){
+ .studio-chat-input{grid-template-columns:minmax(0,1fr);gap:7px}
+ #coachStudioSend{width:100%}
+ #coachStudioQuestionInput{font-size:16px;min-height:54px}
+ .studio-controls{padding-bottom:env(safe-area-inset-bottom)}
+}
