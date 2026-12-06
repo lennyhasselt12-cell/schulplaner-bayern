@@ -795,7 +795,7 @@ function teacherAnswer(day){
 let coachQuestions=[];
 let coachQuestionIndex=0;
 const COACH_MODE_KEY="schulplaner-coach-mode";
-const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze übermittelte Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Du bist ein geduldiger Lernlehrer. Erkläre in klaren, kurzen Schritten und gib passende Beispiele.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
+const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze die in der aktuellen Unterhaltung angehängten Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Ich erkläre dir ein Thema Schritt für Schritt und zeichne die wichtigsten Zusammenhänge auf dem Lernblatt.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
 function coachSetMode(mode){
   const select=document.getElementById("coachMode");
   const valid=Object.prototype.hasOwnProperty.call(coachModeDescriptions,mode)?mode:"standard";
@@ -804,100 +804,6 @@ function coachSetMode(mode){
   document.getElementById("coachModeDescription").textContent=coachModeDescriptions[valid];
 }
 
-let coachLevel=1;
-let coachCorrect=0;
-let coachAnswered=false;
-const coachKnowledge={
-  "prozentrechnung":[
-    {q:"Was beschreibt der Grundwert?",a:"Das Ganze, auf das sich die Prozentangabe bezieht.",wrong:["Den Anteil vom Ganzen","Die Zahl der Prozentpunkte","Die Veränderung pro Zeiteinheit"],why:"Der Grundwert ist das Ganze und entspricht 100 %."},
-    {q:"Wie berechnet man den Prozentwert?",a:"Grundwert × Prozentsatz ÷ 100",wrong:["Grundwert ÷ Prozentsatz × 100","Prozentsatz ÷ Grundwert × 100","Grundwert + Prozentsatz"],why:"Der Prozentwert ist der Anteil: G · p / 100."},
-    {q:"Ein Pullover kostet 80 €. Der Rabatt beträgt 25 %. Wie hoch ist der Rabatt?",a:"20 €",wrong:["15 €","25 €","60 €"],why:"80 · 25 / 100 = 20 €. Der Rabatt beträgt 20 €."},
-    {q:"Ein Preis steigt von 50 € auf 60 €. Wie groß ist die prozentuale Erhöhung?",a:"20 %",wrong:["10 %","15 %","25 %"],why:"Die Erhöhung beträgt 10 €. Bezogen auf 50 € sind das 10 / 50 · 100 = 20 %."}
-  ],
-  "brueche":[
-    {q:"Was ist der Nenner eines Bruchs?",a:"Er gibt an, in wie viele gleich große Teile das Ganze geteilt ist.",wrong:["Er gibt an, wie viele Teile genommen werden","Er ist immer größer als der Zähler","Er zeigt den Wert als Prozentzahl"],why:"Der Nenner steht unten und beschreibt die Anzahl gleich großer Teile."},
-    {q:"Wie lautet 1/2 als Dezimalzahl?",a:"0,5",wrong:["0,2","0,25","1,2"],why:"1 geteilt durch 2 ergibt 0,5."},
-    {q:"Wie viel ist 1/4 + 1/4?",a:"1/2",wrong:["1/8","2/8","1/4"],why:"Bei gleichen Nennern addierst du die Zähler: 1/4 + 1/4 = 2/4 = 1/2."}
-  ],
-  "photosynthese":[
-    {q:"Was benötigen Pflanzen für die Fotosynthese?",a:"Licht, Wasser und Kohlenstoffdioxid.",wrong:["Sauerstoff, Zucker und Dunkelheit","Nur Wasser und Sauerstoff","Salz, Wärme und Stickstoff"],why:"Mit Lichtenergie wandeln Pflanzen Wasser und Kohlenstoffdioxid in energiereiche Stoffe um."},
-    {q:"Welches Gas geben Pflanzen bei der Fotosynthese ab?",a:"Sauerstoff",wrong:["Kohlenstoffdioxid","Stickstoff","Wasserstoff"],why:"Bei der Fotosynthese entsteht Sauerstoff, der an die Umgebung abgegeben wird."}
-  ],
-  "elektrizitaet":[
-    {q:"Was ist die Einheit der elektrischen Stromstärke?",a:"Ampere (A)",wrong:["Volt (V)","Ohm (Ω)","Watt (W)"],why:"Die Stromstärke wird in Ampere gemessen."},
-    {q:"Was misst ein Voltmeter?",a:"Die elektrische Spannung.",wrong:["Die Stromstärke","Den Widerstand direkt","Die elektrische Leistung"],why:"Ein Voltmeter misst die Spannung zwischen zwei Punkten."}
-  ]
-};
-function coachTopicKey(t){const s=normalized(t);if(s.includes("prozent"))return"prozentrechnung";if(s.includes("bruch"))return"brueche";if(s.includes("photo"))return"photosynthese";if(s.includes("elektr")||s.includes("strom")||s.includes("spannung"))return"elektrizitaet";return""}
-function coachSaveNotes(){
-  const topic=document.getElementById("coachTopic").value.trim();
-  const notes=document.getElementById("coachNotes").value.trim();
-  if(!topic&&!notes){document.getElementById("coachStatus").textContent="Bitte gib mindestens ein Thema oder Notizen ein.";return}
-  const key=topic||"Allgemeine Notizen";
-  data.studyNotes=data.studyNotes||{};
-  data.studyNotes[key]={topic,notes,updatedAt:new Date().toISOString()};
-  save();
-  document.getElementById("coachStatus").textContent="Notizen gespeichert ✓";
-}
-function coachLoadNotes(){
-  const topic=document.getElementById("coachTopic").value.trim();
-  const saved=data.studyNotes||{};
-  const match=Object.values(saved).find(x=>normalized(x.topic||"")===normalized(topic));
-  if(match)document.getElementById("coachNotes").value=match.notes||"";
-}
-function coachBuildPersonalContext(){
-  const saved=data.studyNotes&&typeof data.studyNotes==="object"?data.studyNotes:{};
-  const currentTopic=document.getElementById("coachTopic").value.trim();
-  const currentNotes=document.getElementById("coachNotes").value.trim();
-  const entries=Object.entries(saved).map(([key,value])=>({
-    key,
-    topic:String(value?.topic||key||"Allgemeine Notizen").trim(),
-    notes:String(value?.notes||"").trim(),
-    updatedAt:String(value?.updatedAt||"")
-  })).filter(entry=>entry.notes);
-  // Aktuelle Eingaben haben Vorrang vor einer älteren gespeicherten Version desselben Themas.
-  if(currentNotes){
-    const currentKey=currentTopic||"Aktuelle Notizen";
-    const normalizedTopic=normalized(currentTopic);
-    const existing=entries.findIndex(entry=>normalized(entry.topic)===normalizedTopic&&normalizedTopic);
-    const currentEntry={key:currentKey,topic:currentTopic||"Aktuelle Notizen",notes:currentNotes,updatedAt:"9999"};
-    if(existing>=0)entries.splice(existing,1);
-    entries.unshift(currentEntry);
-  }
-  entries.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-  const sections=[];
-  let remaining=8000;
-  for(const entry of entries){
-    if(remaining<=0)break;
-    const section="Thema: "+entry.topic+"\\nNotizen:\\n"+entry.notes;
-    const clipped=section.length>remaining?section.slice(0,remaining):section;
-    sections.push(clipped);
-    remaining-=clipped.length+2;
-  }
-  return sections.join("\\n\\n");
-}
-function coachExplain(){
-  const topic=document.getElementById("coachTopic").value.trim()||"dein Thema";
-  const notes=document.getElementById("coachNotes").value.trim();
-  const panel=document.getElementById("coachExplanationPanel");
-  const out=document.getElementById("coachExplanation");
-  const lines=notes.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean);
-  let text="";
-  if(lines.length){
-    text="<h3>Aus deinen Notizen</h3><ul>"+lines.slice(0,12).map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>";
-    text+="<p><strong>Lerntipp:</strong> Versuche, jede Aussage mit eigenen Worten zu erklären. Markiere Begriffe, die du noch nicht sicher erklären kannst.</p>";
-  }else{
-    const key=coachTopicKey(topic),bank=coachKnowledge[key];
-    if(bank){
-      text="<h3>"+esc(topic)+" – die Grundlagen</h3><ul>"+bank.map(x=>"<li><strong>"+esc(x.q)+"</strong><br>"+esc(x.a)+"</li>").join("")+"</ul>";
-      text+="<p><strong>Lerntipp:</strong> Erkläre zuerst die Grundidee laut in eigenen Worten und rechne oder beantworte danach ein Beispiel ohne Hilfe.</p>";
-    }else{
-      text="<p>Für <strong>"+esc(topic)+"</strong> habe ich noch keine passende allgemeine Erklärung in meiner kleinen Offline-Wissensbasis. Füge deine Hefteinträge oder einen Lernzettel oben ein. Dann kann ich daraus Lernfragen bilden.</p>";
-    }
-  }
-  out.innerHTML=text;
-  panel.hidden=false;
-}
 const COACH_CHAT_PREFIX="schulplaner-coach-chats-v2-";
 const COACH_CHAT_LEGACY_PREFIX="schulplaner-coach-chat-v1-";
 const COACH_MAX_CHATS=20;
@@ -1028,14 +934,14 @@ function coachStudioOpen(){coachStudioActive=true;document.getElementById("coach
 function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
 function coachStudioSetPaper(topic){const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");const math=/mathe|mathematik|rechnung|pythag|geometr|formel/.test(t),eng=/englisch|english/.test(t);p.classList.toggle("lined",!math);p.classList.toggle("plain",/kunst|zeichnung|bild/.test(t));l.textContent=math?"MATHEMATIK · KARIERT":eng?"ENGLISH · LINIERT":/deutsch|geschichte|biologie|bio|chemie|physik/.test(t)?t.toUpperCase()+" · LINIERT":"LERNSTUDIO · KARIERT";document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";}
 function coachStudioSvg(content){const svg=document.getElementById("coachStudioCanvas");svg.innerHTML=content;svg.querySelectorAll(".draw-path").forEach((p,i)=>{try{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n;p.style.animation="studioDraw .9s ease "+(i*.22)+"s forwards";}catch{}});svg.querySelectorAll(".draw-item").forEach((x,i)=>x.style.animation="studioFade .45s ease "+(i*.18)+"s both");}
-function coachStudioDraw(question,answer){const topic=(document.getElementById("coachTopic")?.value||question).toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
+function coachStudioDraw(question,answer){const topic=String(question||"").toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
 if(/pythag|rechtwinklig|dreieck/.test(q)){d='<g fill="none" stroke="'+blue+'" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="draw-path" d="M145 420 L145 145 L555 420 Z"/><path class="draw-path" d="M145 385 L180 385 L180 420" stroke="'+orange+'" stroke-width="3"/><path class="draw-path" d="M145 420 L145 145" stroke="'+green+'"/><path class="draw-path" d="M145 420 L555 420" stroke="'+green+'"/></g><g class="draw-item" fill="'+dark+'" font-size="29" font-weight="700"><text x="105" y="280">a</text><text x="340" y="462">b</text><text x="370" y="260">c</text></g><g class="draw-item" fill="'+dark+'" font-size="27"><text x="145" y="80">Rechtwinkliges Dreieck</text><text x="145" y="510">a² + b² = c²</text></g><g class="draw-item" fill="'+green+'" font-size="20"><text x="195" y="385">90°</text><text x="585" y="235">c = Hypotenuse</text></g>';}
 else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+green+'" stroke-width="8" fill="none" stroke-linecap="round"><path class="draw-path" d="M420 420 L420 220"/><path class="draw-path" d="M420 315 L350 255 M420 285 L485 225"/></g><g class="draw-item" fill="#5b9b65"><circle cx="420" cy="175" r="75"/><circle cx="360" cy="205" r="48"/><circle cx="480" cy="205" r="48"/></g><g class="draw-item" fill="'+orange+'"><circle cx="690" cy="115" r="43"/></g><g class="draw-item" fill="'+dark+'" font-size="24"><text x="325" y="480">Pflanze</text><text x="635" y="185">Sonne</text><text x="120" y="135">Licht + Wasser + CO₂</text><text x="120" y="215">Fotosynthese</text></g><path class="draw-path" d="M630 210 Q550 250 490 250" stroke="'+orange+'" stroke-width="4" fill="none"/>';}
 else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
 coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
 function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
 function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
-function coachStudioHandleFile(file){const label=document.getElementById("coachAttachmentName");if(!file){coachAttachedText="";label.textContent="Auch längere Texte kannst du direkt einfügen.";return;}if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachAttachedText="";return;}if(!/\.(txt|md|csv|json|html|xml)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachAttachedText="";return;}const r=new FileReader();r.onload=()=>{coachAttachedText=String(r.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";};r.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";};r.readAsText(file);}
+function coachStudioHandleFile(file){const label=document.getElementById("coachAttachmentName");if(!file){coachAttachedText="";label.textContent="Textdateien bis 200 KB · PDF/DOCX folgt später.";return;}if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachAttachedText="";return;}if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachAttachedText="";return;}const r=new FileReader();r.onload=()=>{coachAttachedText=String(r.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";};r.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";};r.readAsText(file);}
 
 async function coachAskAI(){
   const typedQuestion=(coachStudioActive?document.getElementById("coachStudioQuestionInput").value:document.getElementById("coachQuestionInput").value).trim();
@@ -1094,7 +1000,7 @@ async function coachAskAI(){
     status.textContent="Die KI-Verbindung konnte die Frage gerade nicht beantworten.";
   }finally{
     button.disabled=false;
-    button.textContent="Frage an Lerncoach senden";
+    button.textContent="Senden ↑";
   }
 }
 function coachBuildQuestions(){
@@ -1168,7 +1074,7 @@ function coachNext(){
   document.getElementById("coachScore").textContent="Ergebnis: "+coachCorrect+"/"+coachQuestions.length+" richtig.";
 }
 coachSetMode(localStorage.getItem(COACH_MODE_KEY)||"standard");
-document.getElementById("coachMode").addEventListener("change",event=>{coachSetMode(event.target.value);if(event.target.value==="studio")coachStudioOpen();});
+document.getElementById("coachMode").addEventListener("change",event=>{coachSetMode(event.target.value);if(event.target.value==="studio")coachStudioOpen();else if(coachStudioActive)coachStudioClose();});
 
 
 
