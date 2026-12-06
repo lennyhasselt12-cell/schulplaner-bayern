@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
     let lastProviderStatus = 0;
     // Erst ein kleines, schnelles Modell verwenden. Das bisherige Hauptmodell bleibt
     // als Qualitäts-Fallback verfügbar, bekommt aber ein eigenes kurzes Zeitfenster.
-    const models = [...new Set(["@cf/meta/llama-3.1-8b-instruct-fast", AI_MODEL])];
+    const models = image ? [AI_MODEL] : [...new Set(["@cf/meta/llama-3.1-8b-instruct-fast", AI_MODEL])];
     let completed = false;
 
     for (const model of models) {
