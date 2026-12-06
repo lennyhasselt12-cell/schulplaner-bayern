@@ -1034,11 +1034,11 @@ else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+g
 else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
 coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
 function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
-function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
+function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
 function coachStudioHandleFile(file){const label=document.getElementById("coachAttachmentName");if(!file){coachAttachedText="";label.textContent="Auch längere Texte kannst du direkt einfügen.";return;}if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachAttachedText="";return;}if(!/\.(txt|md|csv|json|html|xml)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachAttachedText="";return;}const r=new FileReader();r.onload=()=>{coachAttachedText=String(r.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";};r.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";};r.readAsText(file);}
 
 async function coachAskAI(){
-  const typedQuestion=document.getElementById("coachQuestionInput").value.trim();
+  const typedQuestion=(coachStudioActive?document.getElementById("coachStudioQuestionInput").value:document.getElementById("coachQuestionInput").value).trim();
   const question=[typedQuestion,coachAttachedText?("\n\nAngehängte Datei:\n"+coachAttachedText):""].join("").trim();
   const panel=document.getElementById("coachExplanationPanel");
   const out=document.getElementById("coachExplanation");
@@ -1083,7 +1083,7 @@ async function coachAskAI(){
     activeChat.updatedAt=new Date().toISOString();
     coachSaveChats();
     coachRenderConversation();
-    document.getElementById("coachQuestionInput").value="";coachAttachedText="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
+    document.getElementById("coachQuestionInput").value="";if(document.getElementById("coachStudioQuestionInput"))document.getElementById("coachStudioQuestionInput").value="";coachAttachedText="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
     status.textContent="Antwort erhalten – du kannst direkt nachfragen ✓";
   }catch(error){
     console.warn("Lerncoach KI:",error);
@@ -1178,13 +1178,15 @@ document.getElementById("coachChatSelect").addEventListener("change",e=>{if(e.ta
 document.getElementById("coachFileInput").addEventListener("change",e=>coachStudioHandleFile(e.target.files?.[0]));
 document.getElementById("coachStudioClose").addEventListener("click",coachStudioClose);
 document.getElementById("coachStudioMic").addEventListener("click",coachStudioStartVoice);
+document.getElementById("coachStudioSend").addEventListener("click",()=>{document.getElementById("coachQuestionInput").value=document.getElementById("coachStudioQuestionInput").value;coachAskAI();});
+document.getElementById("coachStudioQuestionInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("coachStudioSend").click();}});
 document.getElementById("coachStudioSpeak").addEventListener("click",()=>coachStudioSpeak(coachLastStudioAnswer));
 document.getElementById("coachStudioStop").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();});
 document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioSvg("");document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
 document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();coachAskAI()}});
-document.getElementById("coachStartButton").addEventListener("click",coachStart);
-document.getElementById("coachNextButton").addEventListener("click",coachNext);
-document.getElementById("coachStopButton").addEventListener("click",()=>{document.getElementById("coachQuizPanel").hidden=true});
+
+
+
 
 render();
 initSupabase();
