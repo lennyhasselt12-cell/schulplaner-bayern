@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Die KI-Verbindung ist noch nicht eingerichtet. Der Lerncoach funktioniert bis dahin weiterhin mit seinen vorhandenen Funktionen." }, 503, origin);
   }
 
-  let body: { question?: string; history?: { role?: string; content?: string }[]; mode?: string; topic?: string; notes?: string; classLevel?: string };
+  let body: { question?: string; image?: string; history?: { role?: string; content?: string }[]; mode?: string; topic?: string; notes?: string; classLevel?: string };
   try {
     body = await req.json();
   } catch {
@@ -55,6 +55,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const question = String(body.question ?? "").trim();
+  const image = typeof body.image === "string" ? body.image : "";
+  if (image && (!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 6_000_000)) {
+    return reply({ error: "Das Bild ist ungültig oder zu groß. Bitte nutze JPG, PNG oder WEBP bis 4 MB." }, 400, origin);
+  }
   const history = Array.isArray(body.history)
     ? body.history.slice(-16).filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.trim()).map((item) => ({ role: item.role as "user" | "assistant", content: item.content!.trim() }))
     : [];
@@ -108,7 +112,15 @@ Deno.serve(async (req: Request) => {
             messages: [
               { role: "system", content: systemPrompt },
               ...history,
-              { role: "user", content: question },
+              {
+                role: "user",
+                content: image
+                  ? [
+                      { type: "text", text: question },
+                      { type: "image_url", image_url: { url: image } },
+                    ]
+                  : question,
+              },
             ],
             temperature: 0.25,
             max_tokens: 1800,
