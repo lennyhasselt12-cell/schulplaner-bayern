@@ -1008,7 +1008,10 @@ async function coachAskAI(){
     const selectedMode=document.getElementById("coachMode").value||"standard";
     const mode=selectedMode==="studio"?"school":selectedMode;
     const studioPrompt=selectedMode==="studio"?`
-Zusatz für das digitale Lernstudio: Erkläre das Thema normal und verständlich. Hänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
+Zusatz für das digitale Lernstudio:
+Arbeite selbstständig mit deinem gesamten Fachwissen und leite die passende Erklärung und den Lösungsweg eigenständig aus der Frage ab. Du bist NICHT auf vorgefertigte Beispiele, eine feste Sammlung von Zeichnungen oder vom Nutzer gelieferte Lösungswege beschränkt. Wenn jemand zum Beispiel eine Aufgabe zu Prozentrechnung, Brüchen, Grammatik, Physik oder einem anderen Thema stellt, finde selbst heraus, welcher fachlich richtige und verständliche Weg dazu passt, und erkläre ihn.
+Ein vom Nutzer gezeigter eigener Schulweg (in der Frage beschrieben oder in angehängten Unterlagen enthalten) ist eine zusätzliche Möglichkeit: Erkenne ihn, wenn er tatsächlich vorhanden ist, und erkläre dann auf Wunsch genau mit diesem Weg. Nutze ihn nicht automatisch statt deines eigenen Wissens und erfinde niemals einen angeblich persönlichen Schulweg. Wenn ausdrücklich nach dem eigenen Schulweg gefragt wird, dieser aber nicht mitgeschickt wurde, bitte kurz darum, ihn als Beispiel oder Foto/Text zu zeigen. Wenn der gezeigte Weg einen Fehler enthält, erkläre freundlich und konkret, wo er abweicht.
+Stimme Erklärung und Zeichnung aufeinander ab. Erstelle selbstständig eine passende Skizze, Tabelle, Zahlenstrahl, Rechenanordnung, Ablaufgrafik oder andere hilfreiche Darstellung – je nachdem, was die Aufgabe wirklich benötigt. Nicht jedes Thema braucht eine Zeichnung; erzwinge dann keine unpassende Grafik. Hänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
 [[LERNSTUDIO_BOARD]]
 {"title":"Kurzer Titel","paper":"grid|lined|plain","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}
 [[/LERNSTUDIO_BOARD]]
