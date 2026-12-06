@@ -1013,7 +1013,7 @@ Zusatz für das digitale Lernstudio: Erkläre das Thema normal und verständlich
 {"title":"Kurzer Titel","paper":"grid|lined|plain","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}
 [[/LERNSTUDIO_BOARD]]
 items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Verwende wenige, fachlich passende Formen und kurze Beschriftungen. Erfinde keine Skizze, wenn sie nicht hilft.
-` : ""
+` : "";
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
         question:question+studioPrompt,
