@@ -927,6 +927,8 @@ function coachRenderConversation(){
 
 // Lernstudio: Sprache, Datei-Text und animiertes Whiteboard
 let coachStudioActive=false, coachAttachedText="", coachLastStudioAnswer="", coachRecognition=null;
+let coachFileReadPromise=Promise.resolve();
+let coachRequestInProgress=false;
 function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function coachStudioOpen(){coachStudioActive=true;document.getElementById("coachStudio").hidden=false;document.body.classList.add("coach-studio-open");coachStudioSetPaper("");document.getElementById("coachStudioStatus").textContent="Stell eine Frage – ich erkläre und zeichne mit.";}
 function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
@@ -939,9 +941,24 @@ else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:
 coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
 function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
 function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
-function coachStudioHandleFile(file){const label=document.getElementById("coachAttachmentName");if(!file){coachAttachedText="";label.textContent="Textdateien bis 200 KB · PDF/DOCX folgt später.";return;}if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachAttachedText="";return;}if(!/\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachAttachedText="";return;}const r=new FileReader();r.onload=()=>{coachAttachedText=String(r.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";};r.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";};r.readAsText(file);}
+function coachStudioHandleFile(file){
+  const label=document.getElementById("coachAttachmentName");
+  coachAttachedText="";
+  if(!file){label.textContent="Textdateien bis 200 KB";coachFileReadPromise=Promise.resolve();return;}
+  if(file.size>200000){label.textContent="Datei zu groß (maximal 200 KB).";coachFileReadPromise=Promise.resolve();return;}
+  if(!/\\.(txt|md|csv|json|html|xml|log)$/i.test(file.name)){label.textContent="Bitte eine Textdatei (.txt, .md, .csv, .json, .html oder .xml) auswählen.";coachFileReadPromise=Promise.resolve();return;}
+  label.textContent="Datei wird gelesen …";
+  coachFileReadPromise=new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=()=>{coachAttachedText=String(reader.result||"").slice(0,30000);label.textContent=file.name+" · angehängt";resolve();};
+    reader.onerror=()=>{coachAttachedText="";label.textContent="Datei konnte nicht gelesen werden.";resolve();};
+    reader.readAsText(file);
+  });
+}
 
 async function coachAskAI(){
+  if(coachRequestInProgress)return;
+  await coachFileReadPromise;
   const typedQuestion=(coachStudioActive?document.getElementById("coachStudioQuestionInput").value:document.getElementById("coachQuestionInput").value).trim();
   const question=[typedQuestion,coachAttachedText?("\n\nAngehängte Datei:\n"+coachAttachedText):""].join("").trim();
   const panel=document.getElementById("coachExplanationPanel");
@@ -949,8 +966,11 @@ async function coachAskAI(){
   const status=document.getElementById("coachStatus");
   if(!question){status.textContent="Schreib zuerst eine Frage in das Feld.";return}
   if(!currentUser||!supabaseClient){status.textContent="Für die echte KI musst du angemeldet sein. Deine bisherigen Offline-Lernfunktionen bleiben verfügbar.";return}
+  coachRequestInProgress=true;
   const button=document.getElementById("coachAskButton");
+  const studioSendButton=document.getElementById("coachStudioSend");
   button.disabled=true;
+  if(studioSendButton)studioSendButton.disabled=true;
   button.textContent="Lerncoach denkt nach …";
   status.textContent="Deine Frage wird zusammen mit dem bisherigen Gespräch übermittelt.";
   panel.hidden=false;
@@ -999,6 +1019,8 @@ async function coachAskAI(){
   }finally{
     button.disabled=false;
     button.textContent="Senden ↑";
+    if(studioSendButton)studioSendButton.disabled=false;
+    coachRequestInProgress=false;
   }
 }
 coachSetMode(localStorage.getItem(COACH_MODE_KEY)||"standard");
@@ -1016,7 +1038,7 @@ document.getElementById("coachStudioSend").addEventListener("click",()=>{documen
 document.getElementById("coachStudioQuestionInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("coachStudioSend").click();}});
 document.getElementById("coachStudioSpeak").addEventListener("click",()=>coachStudioSpeak(coachLastStudioAnswer));
 document.getElementById("coachStudioStop").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();});
-document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioSvg("");document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
+document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioSvg("");coachLastStudioAnswer="";if("speechSynthesis" in window)window.speechSynthesis.cancel();document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
 document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();coachAskAI()}});
 
 
