@@ -994,7 +994,7 @@ function coachStudioHandleFile(file){
   coachAttachedText="";
   coachAttachedImage="";
   if(!file){label.textContent="Textdateien bis 200 KB oder Bilder bis 4 MB";coachFileReadPromise=Promise.resolve();return;}
-  const isImage=/^image\\/(jpeg|png|webp)$/i.test(file.type);
+  const isImage=/^image\/(jpeg|png|webp)$/i.test(file.type);
   if(isImage){
     if(file.size>4_000_000){label.textContent="Bild zu groß (maximal 4 MB).";coachFileReadPromise=Promise.resolve();return;}
     label.textContent="Bild wird vorbereitet …";
