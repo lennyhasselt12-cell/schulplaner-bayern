@@ -1042,7 +1042,9 @@ function coachStudioPlaySteps(board){
       return;
     }
     const step=steps[index++];
-    const spokenText=coachStudioSpeechText(step.text);\n    if(!spokenText){if(step.items.length)coachStudioRenderPlan({items:step.items},true);speakNext();return;}\n    const utterance=new SpeechSynthesisUtterance(spokenText);
+    const spokenText=coachStudioSpeechText(step.text);
+    if(!spokenText){if(step.items.length)coachStudioRenderPlan({items:step.items},true);speakNext();return;}
+    const utterance=new SpeechSynthesisUtterance(spokenText);
     utterance.lang="de-DE";utterance.rate=.94;
     const voice=window.speechSynthesis.getVoices().find(item=>item.lang?.toLowerCase().startsWith("de"));
     if(voice)utterance.voice=voice;
