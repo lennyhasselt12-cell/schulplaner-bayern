@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
 
   const question = String(body.question ?? "").trim();
   const image = typeof body.image === "string" ? body.image : "";
-  if (image && (!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 6_000_000)) {
+  if (image && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 6_000_000)) {
     return reply({ error: "Das Bild ist ungültig oder zu groß. Bitte nutze JPG, PNG oder WEBP bis 4 MB." }, 400, origin);
   }
   const history = Array.isArray(body.history)
