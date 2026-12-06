@@ -964,6 +964,7 @@ function coachStudioRenderPlan(plan){
   const color=value=>allowedColors.has(String(value||"").toLowerCase())?String(value).toLowerCase():"#26364e";
   const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));return el;};
   svg.replaceChildren();
+  let drawnCount=0;
   if(plan.title){const title=make("text",{x:48,y:58,fill:"#2457a6","font-size":27,"font-weight":700,class:"draw-item"});title.textContent=plan.title;svg.append(title);}
   plan.items.forEach(item=>{
     if(!item||typeof item!=="object")return;
@@ -973,8 +974,9 @@ function coachStudioRenderPlan(plan){
     else if(type==="rect")el=make("rect",{x:coachStudioNumber(item.x,0,900),y:coachStudioNumber(item.y,0,560),width:coachStudioNumber(item.width,1,500,120),height:coachStudioNumber(item.height,1,400,70),rx:8,stroke,fill,"stroke-width":3,class:"draw-item"});
     else if(type==="circle")el=make("circle",{cx:coachStudioNumber(item.x,0,900),cy:coachStudioNumber(item.y,0,560),r:coachStudioNumber(item.radius,2,160,30),stroke,fill,"stroke-width":3,class:"draw-item"});
     else if(type==="path"){const d=String(item.d||"");if(!d||d.length>500||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\s]+$/.test(d))return;el=make("path",{d,stroke,fill,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round","stroke-linejoin":"round",class:"draw-path"});}
-    if(el){svg.append(el);if(!el.classList.contains("draw-path"))el.classList.add("draw-item");}
+    if(el){svg.append(el);drawnCount++;if(!el.classList.contains("draw-path"))el.classList.add("draw-item");}
   });
+  if(!drawnCount){svg.replaceChildren();return false;}
   svg.querySelectorAll(".draw-path").forEach((path,index)=>{try{const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;path.style.animation="studioDraw .9s ease "+(index*.18)+"s forwards";}catch{}});
   svg.querySelectorAll(".draw-item").forEach((item,index)=>item.style.animation="studioFade .4s ease "+(index*.12)+"s both");
   return true;
