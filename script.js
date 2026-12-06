@@ -931,7 +931,7 @@ let coachFileReadPromise=Promise.resolve();
 let coachRequestInProgress=false;
 function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function coachStudioOpen(){coachStudioActive=true;document.getElementById("coachStudio").hidden=false;document.body.classList.add("coach-studio-open");coachStudioSetPaper("");document.getElementById("coachStudioStatus").textContent="Stell eine Frage – ich erkläre und zeichne mit.";}
-function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
+function coachStudioClose(){coachStudioStopPlayback();coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
 function coachStudioSetPaper(topic){
   const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");
   const subjects=[
@@ -953,17 +953,29 @@ function coachStudioSvg(content){const svg=document.getElementById("coachStudioC
 function coachStudioNumber(value,min,max,fallback=0){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
 function coachStudioExtractBoard(raw){
   const source=String(raw||"");
+  const stepsMatch=source.match(/\[\[LERNSTUDIO_STEPS\]\]([\s\S]*?)\[\[\/LERNSTUDIO_STEPS\]\]/i);
+  if(stepsMatch){
+    try{
+      const data=JSON.parse(stepsMatch[1].trim());
+      if(data&&Array.isArray(data.steps)){
+        const steps=data.steps.slice(0,8).map(step=>({text:String(step?.text||"").trim().slice(0,420),items:Array.isArray(step?.items)?step.items.slice(0,12):[]})).filter(step=>step.text||step.items.length);
+        if(steps.length)return{answer:source.replace(stepsMatch[0],"").trim(),board:{title:String(data.title||"Gemeinsam lernen").slice(0,70),paper:["grid","lined","plain"].includes(data.paper)?data.paper:"grid",steps}};
+      }
+    }catch{}
+    return{answer:source.replace(stepsMatch[0],"").trim(),board:null};
+  }
   const match=source.match(/\[\[LERNSTUDIO_BOARD\]\]([\s\S]*?)\[\[\/LERNSTUDIO_BOARD\]\]/i);
   if(!match)return{answer:source.trim(),board:null};
   try{const board=JSON.parse(match[1].trim());if(!board||!Array.isArray(board.items))return{answer:source.replace(match[0],"").trim(),board:null};return{answer:source.replace(match[0],"").trim(),board:{title:String(board.title||"Gemeinsam lernen").slice(0,70),paper:["grid","lined","plain"].includes(board.paper)?board.paper:"grid",items:board.items.slice(0,35)}};}catch{return{answer:source.replace(match[0],"").trim(),board:null};}
 }
-function coachStudioRenderPlan(plan){
+function coachStudioRenderPlan(plan,append=false){
   if(!plan||!Array.isArray(plan.items))return false;
   const svg=document.getElementById("coachStudioCanvas"),ns="http://www.w3.org/2000/svg";
   const allowedColors=new Set(["#2457a6","#26364e","#27845b","#d18a28","#b84b55","#6b55a5","#ffffff","#5b9b65","#111827"]);
   const color=value=>allowedColors.has(String(value||"").toLowerCase())?String(value).toLowerCase():"#26364e";
   const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));return el;};
-  svg.replaceChildren();
+  if(!append)svg.replaceChildren();
+  const firstNewChild=svg.children.length;
   let drawnCount=0;
   if(plan.title){const title=make("text",{x:48,y:58,fill:"#2457a6","font-size":27,"font-weight":700,class:"draw-item"});title.textContent=plan.title;svg.append(title);}
   plan.items.forEach(item=>{
@@ -976,9 +988,13 @@ function coachStudioRenderPlan(plan){
     else if(type==="path"){const d=String(item.d||"");if(!d||d.length>500||!/^[MmLlHhVvCcSsQqTtAaZz0-9.,+\-\s]+$/.test(d))return;el=make("path",{d,stroke,fill,"stroke-width":coachStudioNumber(item.width,1,8,3),"stroke-linecap":"round","stroke-linejoin":"round",class:"draw-path"});}
     if(el){svg.append(el);drawnCount++;if(!el.classList.contains("draw-path"))el.classList.add("draw-item");}
   });
-  if(!drawnCount){svg.replaceChildren();return false;}
-  svg.querySelectorAll(".draw-path").forEach((path,index)=>{try{const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;path.style.animation="studioDraw .9s ease "+(index*.18)+"s forwards";}catch{}});
-  svg.querySelectorAll(".draw-item").forEach((item,index)=>item.style.animation="studioFade .4s ease "+(index*.12)+"s both");
+  if(!drawnCount){if(!append)svg.replaceChildren();return false;}
+  Array.from(svg.children).slice(firstNewChild).forEach(node=>{
+    if(node.matches?.(".draw-path")){try{const length=node.getTotalLength();node.style.strokeDasharray=length;node.style.strokeDashoffset=length;node.style.animation="studioDraw .9s ease forwards";}catch{}}
+    if(node.matches?.(".draw-item"))node.style.animation="studioFade .4s ease both";
+    node.querySelectorAll?.(".draw-path").forEach(path=>{try{const length=path.getTotalLength();path.style.strokeDasharray=length;path.style.strokeDashoffset=length;path.style.animation="studioDraw .9s ease forwards";}catch{}});
+    node.querySelectorAll?.(".draw-item").forEach(item=>item.style.animation="studioFade .4s ease both");
+  });
   return true;
 }
 function coachStudioDraw(question,answer,boardPlan=null){const topic=String(question||"").toLowerCase(),q=(question+" "+topic).toLowerCase(),blue="#2457a6",dark="#26364e",green="#27845b",orange="#d18a28";coachStudioSetPaper(topic);let d="";
@@ -987,6 +1003,52 @@ if(/pythag|rechtwinklig|dreieck/.test(q)){d='<g fill="none" stroke="'+blue+'" st
 else if(/photo|pflanze|biolog|baum/.test(q)){d='<g class="draw-item" stroke="'+green+'" stroke-width="8" fill="none" stroke-linecap="round"><path class="draw-path" d="M420 420 L420 220"/><path class="draw-path" d="M420 315 L350 255 M420 285 L485 225"/></g><g class="draw-item" fill="#5b9b65"><circle cx="420" cy="175" r="75"/><circle cx="360" cy="205" r="48"/><circle cx="480" cy="205" r="48"/></g><g class="draw-item" fill="'+orange+'"><circle cx="690" cy="115" r="43"/></g><g class="draw-item" fill="'+dark+'" font-size="24"><text x="325" y="480">Pflanze</text><text x="635" y="185">Sonne</text><text x="120" y="135">Licht + Wasser + CO₂</text><text x="120" y="215">Fotosynthese</text></g><path class="draw-path" d="M630 210 Q550 250 490 250" stroke="'+orange+'" stroke-width="4" fill="none"/>';}
 else{const lines=String(answer||"").replace(/\s+/g," ").trim().match(/.{1,64}(?:\s|$)/g)||[String(answer||"")];d='<g class="draw-item" fill="'+dark+'" font-size="27" font-weight="700"><text x="90" y="100">Gemeinsam Schritt für Schritt</text></g>'+lines.slice(0,8).map((line,i)=>'<g class="draw-item" fill="'+(i===0?blue:dark)+'" font-size="22"><text x="95" y="'+(165+i*43)+'">'+coachStudioEscape(line.trim())+'</text></g>').join("")+'<g class="draw-item" fill="'+green+'" font-size="19"><text x="95" y="520">Frag nach, wenn du einen Schritt genauer sehen möchtest.</text></g>';}
 coachStudioSvg(d);document.getElementById("coachStudioStatus").textContent="Erklärung und Zeichnung sind fertig. Du kannst direkt nachfragen.";}
+let coachStudioPlaybackToken=0;
+function coachStudioStopPlayback(){
+  coachStudioPlaybackToken++;
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+}
+function coachStudioPlaySteps(board){
+  coachStudioStopPlayback();
+  const token=coachStudioPlaybackToken,steps=board.steps||[];
+  const paper=board.paper||"grid";
+  document.getElementById("coachStudioPaper").classList.toggle("lined",paper==="lined");
+  document.getElementById("coachStudioPaper").classList.toggle("plain",paper==="plain");
+  document.getElementById("coachStudioPaperLabel").textContent=paper==="grid"?"LERNBLATT · KARIERT":paper==="lined"?"LERNBLATT · LINIERT":"LERNBLATT · FREI";
+  document.getElementById("coachStudioSubject").textContent=board.title||"Dein digitales Lernblatt";
+  const svg=document.getElementById("coachStudioCanvas");svg.replaceChildren();
+  if(board.title){const title=document.createElementNS("http://www.w3.org/2000/svg","text");title.setAttribute("x","48");title.setAttribute("y","58");title.setAttribute("fill","#2457a6");title.setAttribute("font-size","27");title.setAttribute("font-weight","700");title.textContent=board.title;svg.append(title);}
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
+    steps.forEach(step=>coachStudioRenderPlan({items:step.items},true));
+    document.getElementById("coachStudioStatus").textContent="Zeichnung erstellt. Sprachausgabe wird in diesem Browser nicht unterstützt.";
+    return;
+  }
+  let index=0;
+  const speakNext=()=>{
+    if(token!==coachStudioPlaybackToken||index>=steps.length){
+      if(token===coachStudioPlaybackToken)document.getElementById("coachStudioStatus").textContent="Erklärung und Tafelbild sind fertig. Du kannst direkt nachfragen.";
+      return;
+    }
+    const step=steps[index++];
+    const utterance=new SpeechSynthesisUtterance(step.text||" ");
+    utterance.lang="de-DE";utterance.rate=.94;
+    const voice=window.speechSynthesis.getVoices().find(item=>item.lang?.toLowerCase().startsWith("de"));
+    if(voice)utterance.voice=voice;
+    utterance.onstart=()=>{
+      if(token!==coachStudioPlaybackToken)return;
+      if(step.items.length)coachStudioRenderPlan({items:step.items},true);
+      document.getElementById("coachStudioStatus").textContent="Erkläre Schritt "+index+" von "+steps.length+" …";
+    };
+    utterance.onend=speakNext;
+    utterance.onerror=event=>{
+      if(token!==coachStudioPlaybackToken)return;
+      if(event.error==="canceled"||event.error==="interrupted")return;
+      document.getElementById("coachStudioStatus").textContent="Sprachausgabe unterbrochen. Du kannst die Erklärung erneut starten.";
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+  speakNext();
+}
 function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
 function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
 function coachLoadScript(src,globalName){
@@ -1146,11 +1208,11 @@ async function coachAskAI(){
 Zusatz für das digitale Lernstudio:
 Arbeite selbstständig mit deinem gesamten Fachwissen und leite die passende Erklärung und den Lösungsweg eigenständig aus der Frage ab. Du bist NICHT auf vorgefertigte Beispiele, eine feste Sammlung von Zeichnungen oder vom Nutzer gelieferte Lösungswege beschränkt. Wenn jemand zum Beispiel eine Aufgabe zu Prozentrechnung, Brüchen, Grammatik, Physik oder einem anderen Thema stellt, finde selbst heraus, welcher fachlich richtige und verständliche Weg dazu passt, und erkläre ihn.
 Ein vom Nutzer gezeigter eigener Schulweg (in der Frage beschrieben oder in angehängten Unterlagen enthalten) ist eine zusätzliche Möglichkeit: Erkenne ihn, wenn er tatsächlich vorhanden ist, und erkläre dann auf Wunsch genau mit diesem Weg. Nutze ihn nicht automatisch statt deines eigenen Wissens und erfinde niemals einen angeblich persönlichen Schulweg. Wenn ausdrücklich nach dem eigenen Schulweg gefragt wird, dieser aber nicht mitgeschickt wurde, bitte kurz darum, ihn als Beispiel oder Foto/Text zu zeigen. Wenn der gezeigte Weg einen Fehler enthält, erkläre freundlich und konkret, wo er abweicht.
-Stimme Erklärung und Zeichnung aufeinander ab. Erstelle selbstständig eine passende Skizze, Tabelle, Zahlenstrahl, Rechenanordnung, Ablaufgrafik oder andere hilfreiche Darstellung – je nachdem, was die Aufgabe wirklich benötigt. Nicht jedes Thema braucht eine Zeichnung; erzwinge dann keine unpassende Grafik.\nGestalte das Lernblatt fachlich konkret statt dekorativ: Bei Mathematik zeige die gegebenen Werte, den passenden Rechenweg und das Ergebnis in klar getrennten Zeilen; bei Prozentrechnung nutze bei Bedarf Grundwert/Prozentwert/Prozentsatz oder einen nachvollziehbaren Dreisatz; bei Brüchen zeige Zähler und Nenner sauber übereinander; bei Geometrie beschrifte relevante Seiten und Winkel. Bei Grammatik ordne Beispiele den passenden Satzgliedern oder Wortarten zu; bei Naturwissenschaften beschrifte Bauteile, Stoffe oder Prozessschritte und nutze Pfeile für Zusammenhänge; bei Geschichte oder Geographie nutze eine Zeitleiste, Ursache-Wirkungs-Kette oder beschriftete Übersicht, wenn das besser passt. Verwende kurze Beschriftungen, gut lesbare Schriftgrößen und verteile Elemente mit Abstand über das Blatt. Zeichne keine Inhalte, die deiner Erklärung widersprechen.\nHänge danach einen maschinenlesbaren Zeichenplan an. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
-[[LERNSTUDIO_BOARD]]
-{"title":"Kurzer Titel","paper":"grid|lined|plain","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}
-[[/LERNSTUDIO_BOARD]]
-items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Verwende wenige, fachlich passende Formen und kurze Beschriftungen. Erfinde keine Skizze, wenn sie nicht hilft.
+Stimme Erklärung und Zeichnung aufeinander ab. Erstelle selbstständig eine passende Skizze, Tabelle, Zahlenstrahl, Rechenanordnung, Ablaufgrafik oder andere hilfreiche Darstellung – je nachdem, was die Aufgabe wirklich benötigt. Nicht jedes Thema braucht eine Zeichnung; erzwinge dann keine unpassende Grafik.\nGestalte das Lernblatt fachlich konkret statt dekorativ: Bei Mathematik zeige die gegebenen Werte, den passenden Rechenweg und das Ergebnis in klar getrennten Zeilen; bei Prozentrechnung nutze bei Bedarf Grundwert/Prozentwert/Prozentsatz oder einen nachvollziehbaren Dreisatz; bei Brüchen zeige Zähler und Nenner sauber übereinander; bei Geometrie beschrifte relevante Seiten und Winkel. Bei Grammatik ordne Beispiele den passenden Satzgliedern oder Wortarten zu; bei Naturwissenschaften beschrifte Bauteile, Stoffe oder Prozessschritte und nutze Pfeile für Zusammenhänge; bei Geschichte oder Geographie nutze eine Zeitleiste, Ursache-Wirkungs-Kette oder beschriftete Übersicht, wenn das besser passt. Verwende kurze Beschriftungen, gut lesbare Schriftgrößen und verteile Elemente mit Abstand über das Blatt. Zeichne keine Inhalte, die deiner Erklärung widersprechen.\nHänge danach einen maschinenlesbaren Zeichen- und Sprechplan an. Bevorzuge die Schrittform, damit das Lernstudio passend zur Sprachausgabe zeichnet. Verwende exakt diese Form und kein Markdown um den JSON-Teil:
+[[LERNSTUDIO_STEPS]]
+{"title":"Kurzer Titel","paper":"grid|lined|plain","steps":[{"text":"Gesprochener Erklärungssatz für diesen Schritt.","items":[{"type":"text","x":80,"y":130,"text":"Beschriftung"}]}]}
+[[/LERNSTUDIO_STEPS]]
+Jeder Schritt enthält einen kurzen, natürlich gesprochenen Text und nur die Zeichenobjekte, die während dieses Schritts neu erscheinen sollen. Ordne die Schritte in der fachlich richtigen Reihenfolge. Verwende höchstens 8 Schritte und höchstens 12 Zeichenobjekte pro Schritt. Zeichne keine Inhalte, die noch nicht erklärt wurden. Zeichenobjekte dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,x2,y2,color,width), rect (x,y,width,height,color,fill), circle (x,y,radius,color,fill) oder path (d,color,width,fill) haben. Koordinaten liegen zwischen x 0–900 und y 0–560. Wenn eine schrittweise Zeichnung nicht sinnvoll ist, verwende stattdessen das bisherige LERNSTUDIO_BOARD-Format.
 ` : "";
     const {data:result,error}=await supabaseClient.functions.invoke("lerncoach-ai",{
       body:{
@@ -1178,7 +1240,11 @@ items dürfen die Typen text (x,y,text,size,color,bold), line oder arrow (x1,y1,
     const studioResponse=(selectedMode==="studio"||coachStudioActive)?coachStudioExtractBoard(result.answer):{answer:result.answer,board:null};
     const visibleAnswer=studioResponse.answer||result.answer;
     coachConversation.push({role:"user",content:question},{role:"assistant",content:visibleAnswer});
-    if(selectedMode==="studio"||coachStudioActive){coachStudioDraw(typedQuestion||question,visibleAnswer,studioResponse.board);coachLastStudioAnswer=visibleAnswer;coachStudioSpeak(visibleAnswer);}
+    if(selectedMode==="studio"||coachStudioActive){
+      if(studioResponse.board?.steps?.length)coachStudioPlaySteps(studioResponse.board);
+      else{coachStudioDraw(typedQuestion||question,visibleAnswer,studioResponse.board);coachStudioSpeak(visibleAnswer);}
+      coachLastStudioAnswer=visibleAnswer;
+    }
     let activeChat=coachChats.find(chat=>chat.id===activeCoachChatId);
     if(!activeChat){activeChat=coachCreateChat();coachChats.unshift(activeChat);activeCoachChatId=activeChat.id;}
     if(activeChat.title==="Neuer Chat")activeChat.title=question.slice(0,48)+(question.length>48?"…":"");
@@ -1215,8 +1281,8 @@ document.getElementById("coachStudioMic").addEventListener("click",coachStudioSt
 document.getElementById("coachStudioSend").addEventListener("click",()=>{document.getElementById("coachQuestionInput").value=document.getElementById("coachStudioQuestionInput").value;coachAskAI();});
 document.getElementById("coachStudioQuestionInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("coachStudioSend").click();}});
 document.getElementById("coachStudioSpeak").addEventListener("click",()=>coachStudioSpeak(coachLastStudioAnswer));
-document.getElementById("coachStudioStop").addEventListener("click",()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();});
-document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioSvg("");coachLastStudioAnswer="";if("speechSynthesis" in window)window.speechSynthesis.cancel();document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
+document.getElementById("coachStudioStop").addEventListener("click",coachStudioStopPlayback);
+document.getElementById("coachStudioClear").addEventListener("click",()=>{coachStudioStopPlayback();coachStudioSvg("");coachLastStudioAnswer="";if("speechSynthesis" in window)window.speechSynthesis.cancel();document.getElementById("coachStudioStatus").textContent="Neues Blatt bereit.";});
 document.getElementById("coachQuestionInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();coachAskAI()}});
 
 
