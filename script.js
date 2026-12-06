@@ -932,7 +932,23 @@ let coachRequestInProgress=false;
 function coachStudioEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function coachStudioOpen(){coachStudioActive=true;document.getElementById("coachStudio").hidden=false;document.body.classList.add("coach-studio-open");coachStudioSetPaper("");document.getElementById("coachStudioStatus").textContent="Stell eine Frage – ich erkläre und zeichne mit.";}
 function coachStudioClose(){coachStudioActive=false;document.getElementById("coachStudio").hidden=true;document.body.classList.remove("coach-studio-open");if(coachRecognition){try{coachRecognition.stop()}catch{}}}
-function coachStudioSetPaper(topic){const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");const math=/mathe|mathematik|rechnung|pythag|geometr|formel/.test(t),eng=/englisch|english/.test(t);p.classList.toggle("lined",!math);p.classList.toggle("plain",/kunst|zeichnung|bild/.test(t));l.textContent=math?"MATHEMATIK · KARIERT":eng?"ENGLISH · LINIERT":/deutsch|geschichte|biologie|bio|chemie|physik/.test(t)?t.toUpperCase()+" · LINIERT":"LERNSTUDIO · KARIERT";document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";}
+function coachStudioSetPaper(topic){
+  const t=String(topic||"").toLowerCase(),p=document.getElementById("coachStudioPaper"),l=document.getElementById("coachStudioPaperLabel");
+  const subjects=[
+    {name:"MATHEMATIK",pattern:/mathe|mathematik|prozent|bruch|dezimal|gleichung|rechnung|pythag|geometr|formel|zahl|zahlenstrahl|multiplik|division|addier|subtrah|fläche|umfang|volumen|funktion|term|potenz|wurzel/},
+    {name:"DEUTSCH",pattern:/deutsch|grammatik|rechtschreib|aufsatz|interpretation|satzglied|wortart|komma|textanalyse/},
+    {name:"ENGLISCH",pattern:/englisch|english|vokabel|grammar|tenses|simple past|present perfect/},
+    {name:"BIOLOGIE",pattern:/biologie|pflanze|zelle|fotosynth|körper|organ|ökosystem/},
+    {name:"CHEMIE",pattern:/chemie|reaktion|atom|molekül|periodensystem/},
+    {name:"PHYSIK",pattern:/physik|kraft|energie|stromkreis|spannung|geschwindigkeit|bewegung/},
+    {name:"GESCHICHTE",pattern:/geschichte|histor|mittelalter|römer|revolution/},
+    {name:"GEOGRAPHIE",pattern:/geographie|geografie|erdkunde|klima|kontinent|karte/}
+  ];
+  const found=subjects.find(s=>s.pattern.test(t)),plain=/kunst|zeichnung|bild|skizze frei/.test(t),math=found?.name==="MATHEMATIK";
+  p.classList.toggle("lined",!math&&!plain);p.classList.toggle("plain",plain);
+  l.textContent=plain?"FREIES BLATT":math?"MATHEMATIK · KARIERT":found?found.name+" · LINIERT":"LERNSTUDIO · KARIERT";
+  document.getElementById("coachStudioSubject").textContent=topic||"Dein digitales Lernblatt";
+}
 function coachStudioSvg(content){const svg=document.getElementById("coachStudioCanvas");svg.innerHTML=content;svg.querySelectorAll(".draw-path").forEach((p,i)=>{try{const n=p.getTotalLength();p.style.strokeDasharray=n;p.style.strokeDashoffset=n;p.style.animation="studioDraw .9s ease "+(i*.22)+"s forwards";}catch{}});svg.querySelectorAll(".draw-item").forEach((x,i)=>x.style.animation="studioFade .45s ease "+(i*.18)+"s both");}
 function coachStudioNumber(value,min,max,fallback=0){const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;}
 function coachStudioExtractBoard(raw){
