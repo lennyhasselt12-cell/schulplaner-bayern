@@ -1031,9 +1031,7 @@ function coachStudioPlaySteps(board){
     }
     const step=steps[index++];
     const utterance=new SpeechSynthesisUtterance(step.text||" ");
-    utterance.lang="de-DE";utterance.rate=.94;
-    const voice=window.speechSynthesis.getVoices().find(item=>item.lang?.toLowerCase().startsWith("de"));
-    if(voice)utterance.voice=voice;
+    coachStudioConfigureUtterance(utterance);
     utterance.onstart=()=>{
       if(token!==coachStudioPlaybackToken)return;
       if(step.items.length)coachStudioRenderPlan({items:step.items},true);
@@ -1049,7 +1047,46 @@ function coachStudioPlaySteps(board){
   };
   speakNext();
 }
-function coachStudioSpeak(text){if(!("speechSynthesis" in window)){document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";return;}window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="de-DE";u.rate=.94;const v=window.speechSynthesis.getVoices().find(x=>x.lang?.toLowerCase().startsWith("de"));if(v)u.voice=v;window.speechSynthesis.speak(u);}
+function coachStudioSelectVoice(){
+  const voices=window.speechSynthesis.getVoices().filter(voice=>voice.lang?.toLowerCase().startsWith("de"));
+  if(!voices.length)return null;
+  const score=voice=>{
+    const name=String(voice.name||"").toLowerCase();
+    let points=0;
+    if(/katja/.test(name))points+=100;
+    if(/anna|petra|helena|vicki|female|frau/.test(name))points+=35;
+    if(/natural|online|neural/.test(name))points+=25;
+    if(/google|microsoft|apple/.test(name))points+=8;
+    if(/de-de/.test(voice.lang.toLowerCase()))points+=5;
+    if(/male|markus|hans|stefan|thomas/.test(name))points-=30;
+    return points;
+  };
+  return voices.sort((a,b)=>score(b)-score(a))[0];
+}
+function coachStudioConfigureUtterance(utterance){
+  utterance.lang="de-DE";
+  utterance.rate=.91;
+  utterance.pitch=1.04;
+  utterance.volume=1;
+  const voice=coachStudioSelectVoice();
+  if(voice)utterance.voice=voice;
+}
+function coachStudioSpeak(text){
+  if(!("speechSynthesis" in window)){
+    document.getElementById("coachStudioStatus").textContent="Sprachausgabe wird in diesem Browser nicht unterstützt.";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(String(text||""));
+  coachStudioConfigureUtterance(utterance);
+  if(!coachStudioSelectVoice()&&"onvoiceschanged" in window.speechSynthesis){
+    window.speechSynthesis.onvoiceschanged=()=>{
+      coachStudioConfigureUtterance(utterance);
+      window.speechSynthesis.onvoiceschanged=null;
+    };
+  }
+  window.speechSynthesis.speak(utterance);
+}
 function coachStudioStartVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("coachStudioStatus").textContent="Spracheingabe wird in diesem Browser nicht unterstützt. Bitte tippe deine Frage.";return;}if(coachRecognition){try{coachRecognition.stop()}catch{}}coachRecognition=new SR();coachRecognition.lang="de-DE";coachRecognition.interimResults=false;coachRecognition.maxAlternatives=1;coachRecognition.onstart=()=>document.getElementById("coachStudioStatus").textContent="Ich höre zu …";coachRecognition.onresult=e=>{const spoken=e.results?.[0]?.[0]?.transcript||"",input=document.getElementById("coachQuestionInput");input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;const studioInput=document.getElementById("coachStudioQuestionInput");if(studioInput)studioInput.value=input.value;input.focus();document.getElementById("coachStudioStatus").textContent="Erkannt: "+spoken;};coachRecognition.onerror=e=>document.getElementById("coachStudioStatus").textContent="Spracheingabe: "+(e.error||"nicht verfügbar")+". Du kannst auch tippen.";try{coachRecognition.start()}catch{document.getElementById("coachStudioStatus").textContent="Mikrofon konnte nicht gestartet werden.";}}
 function coachLoadScript(src,globalName){
   if(window[globalName])return Promise.resolve(window[globalName]);
