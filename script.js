@@ -8,7 +8,7 @@ let currentUser = null;
 let cloudSaveTimer = null;
 let cloudReady = false;
 const days = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag"];
-const periods = [1,2,3,4,5,6,7,8,9];
+const periods = [1,2,3,4,5,6,7,8,9,10];
 let data = loadData();
 let selectedDay = days[(new Date().getDay()+6)%7] || "Montag";
 if (!days.includes(selectedDay)) selectedDay = "Montag";
@@ -358,7 +358,11 @@ document.getElementById("profileForm").addEventListener("submit",e=>{
   save();go("dashboard");
 });
 document.getElementById("gradeForm").addEventListener("submit",e=>{
-  e.preventDefault();data.grades.push({id:Date.now(),subject:val("gradeSubject"),grade:Number(val("gradeValue")),type:val("gradeType")});e.target.reset();save();
+  e.preventDefault();
+  const base=Number(val("gradeValue")),modifier=val("gradeModifier");
+  const adjustment=modifier==="+"?-0.3:modifier==="-"?0.3:0;
+  data.grades.push({id:Date.now(),subject:val("gradeSubject"),grade:base+adjustment,gradeBase:base,gradeModifier:modifier,type:val("gradeType")});
+  e.target.reset();save();
 });
 document.getElementById("subjectForm").addEventListener("submit",e=>{
   e.preventDefault();
@@ -465,7 +469,7 @@ function render(){
   document.getElementById("subjectCount").textContent=new Set(data.lessons.map(x=>x.subject)).size;
   const avg=data.grades.length?(data.grades.reduce((a,x)=>a+x.grade,0)/data.grades.length).toFixed(2).replace(".",","):"—";
   document.getElementById("average").textContent=avg;document.getElementById("gradeTotal").textContent=`${data.grades.length} Einträge`;
-  document.getElementById("gradeRows").innerHTML=data.grades.length?data.grades.map(x=>`<tr><td>${esc(x.subject)}</td><td><span class="grade-badge">${x.grade}</span></td><td>${esc(gradeTypeLabel(x.type))}</td><td><button class="delete-button" data-remove="grades" data-id="${x.id}">Löschen</button></td></tr>`).join(""):'<tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr>';
+  document.getElementById("gradeRows").innerHTML=data.grades.length?data.grades.map(x=>`<tr><td>${esc(x.subject)}</td><td><span class="grade-badge">${x.gradeBase!==undefined?`${x.gradeBase}${x.gradeModifier||""}`:x.grade}</span></td><td>${esc(gradeTypeLabel(x.type))}</td><td><button class="delete-button" data-remove="grades" data-id="${x.id}">Löschen</button></td></tr>`).join(""):'<tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr>';
   const todayKey=new Date().toISOString().slice(0,10);
   const upcoming=[...data.exams].filter(x=>x.date>=todayKey).sort((a,b)=>a.date.localeCompare(b.date));
   document.getElementById("nextExam").textContent=upcoming[0]?new Date(upcoming[0].date+"T12:00:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}):"—";
