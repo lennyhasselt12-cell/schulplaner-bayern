@@ -1008,6 +1008,18 @@ function coachStudioStopPlayback(){
   coachStudioPlaybackToken++;
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
 }
+function coachStudioSpeechText(value){
+  const source=String(value||"").replace(/\[\[\/?LERNSTUDIO_(?:STEPS|BOARD)\]\]/gi,"");
+  const sentences=source.match(/[^.!?\n]+[.!?]?/g)||[source];
+  const technical=/\b(?:zeichne|zeichnen wir|ich zeichne|setze ich|setzen wir|platziere|platzieren wir|füge ich ein|wir fügen ein|linie|pfeil|koordinaten?|x[- ]?achse|y[- ]?achse|farbe\s*(?:ist|:|=)?|color\s*[#:=-]?|position\s*[=:]?|pixel)\b/i;
+  return sentences.map(part=>part.trim()).filter(part=>{
+    if(!part)return false;
+    const hasCoordinates=/\b(?:x|y)\s*[=:]?\s*\d{1,4}\b/i.test(part);
+    const hasColorCode=/#?[0-9a-f]{6}\b/i.test(part);
+    const isDrawingCommand=technical.test(part)&&(hasCoordinates||hasColorCode||/\b(?:zeichne|zeichnen wir|ich zeichne|setze ich|setzen wir|platziere|platzieren wir|füge ich ein|wir fügen ein|koordinaten?|x[- ]?achse|y[- ]?achse|color)\b/i.test(part));
+    return !isDrawingCommand;
+  }).join(" ").replace(/\s+/g," ").trim();
+}
 function coachStudioPlaySteps(board){
   coachStudioStopPlayback();
   const token=coachStudioPlaybackToken,steps=board.steps||[];
@@ -1030,7 +1042,9 @@ function coachStudioPlaySteps(board){
       return;
     }
     const step=steps[index++];
-    const utterance=new SpeechSynthesisUtterance(step.text||" ");
+    const spokenText=coachStudioSpeechText(step.text);
+    if(!spokenText){if(step.items.length)coachStudioRenderPlan({items:step.items},true);speakNext();return;}
+    const utterance=new SpeechSynthesisUtterance(spokenText);
     coachStudioConfigureUtterance(utterance);
     utterance.onstart=()=>{
       if(token!==coachStudioPlaybackToken)return;
@@ -1077,7 +1091,7 @@ function coachStudioSpeak(text){
     return;
   }
   window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(String(text||""));
+  const utterance=new SpeechSynthesisUtterance(coachStudioSpeechText(text));
   coachStudioConfigureUtterance(utterance);
   if(!coachStudioSelectVoice()&&"onvoiceschanged" in window.speechSynthesis){
     window.speechSynthesis.onvoiceschanged=()=>{
