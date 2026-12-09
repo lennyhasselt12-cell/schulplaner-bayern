@@ -445,3 +445,6 @@ body.coach-studio-open{overflow:hidden}
 .studio-header,.studio-footer{background:var(--sidebar);border-color:var(--line)}
 .studio-back,.studio-clear,.studio-controls button{background:var(--surface2);border-color:var(--line);color:var(--text)}
 .studio-live-status{color:var(--text)}
+
+.theme-card[data-custom-theme="true"]{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.theme-hold-hint{align-self:flex-end;color:var(--muted);font-size:9px;padding:5px 2px}
