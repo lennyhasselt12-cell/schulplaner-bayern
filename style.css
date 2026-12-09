@@ -431,3 +431,17 @@ body.coach-studio-open{overflow:hidden}
 .theme-card:active,.theme-create-card:active,.primary-button:active,.secondary-button:active,.settings-tab:active,.nav-item:active{filter:brightness(.88);transform:translateY(1px)}
 @media(max-width:700px){.custom-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.custom-theme-editor{padding:13px}.custom-color-grid{gap:8px}.custom-color-grid label{font-size:10px;padding:8px}.custom-color-grid input[type=color]{width:36px;flex-basis:36px}}
+
+/* Weitere bisher feste Akzentflächen an das gewählte Design koppeln */
+.notice{background:color-mix(in srgb,var(--surface2) 88%,var(--accent) 12%);border-color:var(--line);color:var(--text)}
+.grade-badge{background:color-mix(in srgb,var(--accent) 24%,var(--surface2));color:var(--text)}
+.blue,.violet,.orange{background:var(--surface2);color:var(--accent)}
+.stat-icon{color:var(--accent)}
+.weekday-tab.active{background:var(--accent);border-color:var(--accent);color:var(--buttonText)}
+.theme-card-actions{display:flex;justify-content:space-between;gap:8px}
+.theme-edit-button,.theme-delete-button{border:0;border-radius:7px;background:var(--surface2);color:var(--muted);font-size:10px;padding:5px 8px}
+.theme-edit-button:hover,.theme-delete-button:hover{color:var(--text);background:var(--line)}
+.coach-studio{background:var(--bg);color:var(--text)}
+.studio-header,.studio-footer{background:var(--sidebar);border-color:var(--line)}
+.studio-back,.studio-clear,.studio-controls button{background:var(--surface2);border-color:var(--line);color:var(--text)}
+.studio-live-status{color:var(--text)}
