@@ -35,9 +35,10 @@ function applyTheme(id){
  document.body.dataset.theme=t.id;
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t.bg;
 }
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 function themeCardMarkup(t){
  const active=(data.theme||"ocean")===t.id;
- return '<div class="theme-card-wrap"><button type="button" class="theme-card'+(active?' active':'')+'" data-theme-choice="'+t.id+'" aria-pressed="'+active+'"><span class="theme-preview" style="--preview-bg:'+t.bg+';--preview-surface:'+t.surface+';--preview-accent:'+t.accent+';--preview-accent2:'+t.accent2+'"><i></i><i></i><b></b></span><span class="theme-card-name">'+escapeHtml(t.name)+'</span><span class="theme-card-check">'+(active?'✓':'')+'</span></button>'+(t.custom?'<button type="button" class="theme-delete-button" data-theme-delete="'+t.id+'" aria-label="Eigenes Design '+escapeHtml(t.name)+' löschen">Löschen</button>':'')+'</div>';
+ return '<div class="theme-card-wrap"><button type="button" class="theme-card'+(active?' active':'')+'" data-theme-choice="'+t.id+'" aria-pressed="'+active+'"><span class="theme-preview" style="--preview-bg:'+t.bg+';--preview-surface:'+t.surface+';--preview-accent:'+t.accent+';--preview-accent2:'+t.accent2+'"><i></i><i></i><b></b></span><span class="theme-card-name">'+escapeHtml(t.name)+'</span><span class="theme-card-check">'+(active?'✓':'')+'</span></button>'+(t.custom?'<div class="theme-card-actions"><button type="button" class="theme-edit-button" data-theme-edit="'+t.id+'">Bearbeiten</button><button type="button" class="theme-delete-button" data-theme-delete="'+t.id+'">Löschen</button></div>':'')+'</div>';
 }
 function openCustomThemeEditor(theme=null){
  const editor=document.getElementById("customThemeEditor"),form=document.getElementById("customThemeForm");
@@ -54,6 +55,7 @@ function renderThemePicker(){
  const customs=(data.customThemes||[]).map(t=>({...t,custom:true}));
  grid.innerHTML='<button type="button" class="theme-create-card" id="createCustomTheme"><span class="theme-create-plus">＋</span><strong>Erstelle dein eigenes Thema</strong><small>Alle Farben selbst einstellen</small><span class="count-pill">'+customs.length+' / 20 eigene Designs</span></button>'+customs.map(themeCardMarkup).join("")+THEME_DEFS.map(themeFromPreset).map(themeCardMarkup).join("");
  grid.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>{data.theme=button.dataset.themeChoice;save();}));
+ grid.querySelectorAll("[data-theme-edit]").forEach(button=>button.addEventListener("click",()=>{const theme=(data.customThemes||[]).find(t=>t.id===button.dataset.themeEdit);if(theme)openCustomThemeEditor(theme);}));
  grid.querySelectorAll("[data-theme-delete]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.themeDelete;const theme=(data.customThemes||[]).find(t=>t.id===id);if(!theme||!confirm('Eigenes Design "'+theme.name+'" löschen?'))return;data.customThemes=data.customThemes.filter(t=>t.id!==id);if(data.theme===id)data.theme="ocean";save();}));
  document.getElementById("createCustomTheme")?.addEventListener("click",()=>{if((data.customThemes||[]).length>=20){alert("Du hast bereits 20 eigene Designs gespeichert. Lösche zuerst eines, um ein neues zu erstellen.");return;}openCustomThemeEditor();});
  const count=document.getElementById("customThemeCount");if(count)count.textContent=customs.length+" / 20 eigene Designs";
@@ -1385,7 +1387,7 @@ async function refreshCloudOnReturn(){
     if(!currentUser || currentUser.id!==userId || !cloudReady) return;
     if(row?.settings?.app_data){
       const remote=row.settings.app_data;
-      data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme||"dark",subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
+      data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme==="dark"||remote.theme==="light"?"ocean":remote.theme||"ocean",customThemes:Array.isArray(remote.customThemes)?remote.customThemes.slice(0,20):[],subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
       localStorage.setItem(KEY,JSON.stringify(data));
       render();
       setAuthStatus("Deine aktuellen Online-Daten wurden geladen ✓");
