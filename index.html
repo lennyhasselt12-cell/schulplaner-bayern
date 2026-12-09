@@ -154,7 +154,31 @@
           <hr class="panel-divider">
           <h2>Profil bearbeiten</h2><form id="profileForm" class="form-grid"><label>Vorname<input id="firstName" required maxlength="40"></label><label>Nachname<input id="lastName" required maxlength="40"></label><label>Schule<input id="school" required maxlength="80" placeholder="Name deiner Schule"></label><label>Klasse<input id="className" required maxlength="20" placeholder="z. B. 8a"></label><label>Bundesland<select id="bundesland" required><option value="">Bundesland auswählen</option><option>Baden-Württemberg</option><option>Bayern</option><option>Berlin</option><option>Brandenburg</option><option>Bremen</option><option>Hamburg</option><option>Hessen</option><option>Mecklenburg-Vorpommern</option><option>Niedersachsen</option><option>Nordrhein-Westfalen</option><option>Rheinland-Pfalz</option><option>Saarland</option><option>Sachsen</option><option>Sachsen-Anhalt</option><option>Schleswig-Holstein</option><option>Thüringen</option></select></label><label>Schulart<select id="schoolType"><option>Mittelschule</option><option>Hauptschule</option><option>Realschule</option><option>Realschule plus</option><option>Gymnasium</option><option>Gesamtschule</option><option>Gemeinschaftsschule</option><option>Sekundarschule</option><option>Oberschule</option><option>Stadtteilschule</option><option>Berufsschule</option><option>Berufsfachschule</option><option>Andere</option></select></label><label>Angestrebter Abschluss<select id="targetDegree"><option>Noch offen</option><option>Erster Schulabschluss</option><option>Mittlerer Schulabschluss</option><option>Fachhochschulreife</option><option>Fachgebundene Hochschulreife</option><option>Allgemeine Hochschulreife (Abitur)</option><option>Beruflicher Abschluss</option><option>Erfolgreicher Abschluss der Mittelschule (9. Klasse)</option><option>Qualifizierender Abschluss der Mittelschule (Quali)</option><option>Mittlerer Schulabschluss an der Mittelschule (M-Zug / Vorbereitungsklasse)</option><option>Mittlere Reife an der Realschule</option><option>Mittlerer Schulabschluss an der Wirtschaftsschule</option><option>Mittlerer Schulabschluss über die Berufsschule (Quabi)</option><option>Mittlerer Schulabschluss über eine Berufsfachschule</option><option>Fachschulreife</option><option>Fachhochschulreife (Fachabitur)</option><option>Förderschulabschluss</option><option>Anderer Abschluss</option></select></label><button class="primary-button" type="submit">Profil speichern</button></form><p class="muted small-note">Dein Profil wird zusammen mit deinen Planerdaten gespeichert.</p><button class="danger-button" id="resetButton">Alle Planerdaten zurücksetzen</button></article>
         </div>
-        <div class="settings-section" id="settings-themes" role="tabpanel"><article class="panel theme-panel"><div class="panel-heading"><div><p class="eyebrow">DEIN LOOK</p><h2>Wähle deinen Stil</h2></div><span class="count-pill">20 Themes</span></div><p class="muted">Deine Auswahl wird automatisch gespeichert und auf den ganzen Schulplaner angewendet.</p><div class="theme-grid" id="themeGrid" aria-label="20 Designs auswählen"></div></article></div>
+        <div class="settings-section" id="settings-themes" role="tabpanel"><article class="panel theme-panel"><div class="panel-heading"><div><p class="eyebrow">DEIN LOOK</p><h2>Wähle deinen Stil</h2></div><span class="count-pill">20 Themes</span></div><p class="muted">Wähle ein fertiges Design oder erstelle dein eigenes. Du kannst bis zu 20 eigene Designs speichern.</p>
+<div class="custom-theme-editor" id="customThemeEditor" hidden>
+  <div class="custom-theme-editor-heading"><h3 id="customThemeEditorTitle">Eigenes Design erstellen</h3><span class="count-pill" id="customThemeCount">0 / 20 eigene Designs</span></div>
+  <form id="customThemeForm" class="custom-theme-form">
+    <label class="custom-theme-name">Name des Designs<input id="customThemeName" maxlength="24" required placeholder="z. B. Mein Lieblingsdesign"></label>
+    <div class="custom-color-grid">
+      <label>Hintergrund<input type="color" name="bg" value="#0b1224"></label>
+      <label>Flächen / Karten<input type="color" name="surface" value="#111d35"></label>
+      <label>Hervorgehobene Flächen<input type="color" name="surface2" value="#172541"></label>
+      <label>Rahmen & Trennlinien<input type="color" name="line" value="#263858"></label>
+      <label>Text<input type="color" name="text" value="#eaf0ff"></label>
+      <label>Sekundärer Text<input type="color" name="muted" value="#9aabc8"></label>
+      <label>Hauptfarbe / Knöpfe<input type="color" name="accent" value="#6594ff"></label>
+      <label>Zweite Knopffarbe<input type="color" name="accent2" value="#8a7cff"></label>
+      <label>Seitenleiste<input type="color" name="sidebar" value="#0e1930"></label>
+      <label>Navigation aktiv<input type="color" name="navActive" value="#172541"></label>
+      <label>Farbe der Navigation<input type="color" name="navText" value="#eaf0ff"></label>
+      <label>Knopftext<input type="color" name="buttonText" value="#ffffff"></label>
+      <label>Sekundäre Knöpfe<input type="color" name="secondaryButton" value="#172541"></label>
+    </div>
+    <div class="custom-theme-actions"><button class="primary-button" type="submit" id="customThemeSave">Design speichern</button><button class="secondary-button" type="button" id="customThemeCancel">Abbrechen</button></div>
+    <p class="muted small-note" id="customThemeHint">Die Farben werden auf die gesamte Oberfläche angewendet. Drück-Effekte bleiben automatisch erhalten.</p>
+  </form>
+</div>
+<div class="theme-grid" id="themeGrid" aria-label="Designs auswählen"></div></article></div>
       </section>
       <div class="welcome-auth-overlay" id="welcomeAuthOverlay" hidden>
         <section class="welcome-auth-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeAuthTitle">
