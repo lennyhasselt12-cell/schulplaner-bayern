@@ -21,31 +21,78 @@ let teacherLongPressTriggered = false;
 
 
 const THEME_DEFS=[["ocean","Ozean","#0b1224","#111d35","#172541","#263858","#eaf0ff","#9aabc8","#6594ff","#8a7cff","#0e1930"],["rose","Rosé","#241923","#352333","#493044","#634356","#fff0f5","#d8b8c8","#ed8bb7","#c77aa8","#2b1d2b"],["lavender","Lavendel","#1e1a31","#2b2545","#3b315a","#51456f","#f4efff","#c0b5dc","#b59aff","#df91d5","#241e39"],["forest","Waldgrün","#14251f","#1d342b","#294638","#3d5d4c","#effbf3","#b2cbbb","#75c99a","#b2d88c","#172c23"],["sunset","Sonnenuntergang","#2b1b20","#3d252b","#55323a","#70444b","#fff2e9","#d9b8a8","#ff9c78","#e8b36c","#321f25"],["midnight","Mitternacht","#101827","#18243a","#22334e","#344a68","#edf5ff","#a9bdd8","#7ab8ff","#8b91ff","#121e32"],["mint","Minze","#142624","#1d3935","#294b45","#3d665d","#effff9","#b2d8ca","#69d4b0","#9be0c8","#172e2a"],["sand","Sandstein","#29241c","#393126","#4b4031","#665744","#fff8e9","#d5c6a9","#e1b96f","#c99a65","#30291f"],["cherry","Kirsche","#291820","#3b202d","#512b3b","#6c3c4e","#fff0f4","#d8b2c0","#f17f9d","#c96b91","#321c28"],["arctic","Arktis","#14232c","#1d3440","#294653","#3c6270","#effaff","#b6d2dc","#70cbe5","#8baeea","#172b35"],["plum","Pflaume","#251a2b","#37243d","#4a3153","#65466e","#fcf0ff","#d2b7d9","#cb91df","#9f8ce8","#2b1d32"],["sage","Salbei","#22271f","#30382a","#414b38","#59654d","#f5f8ed","#c4cdb0","#a9c77d","#d0b77a","#292f24"],["coral","Koralle","#2b1e1d","#402b29","#583a36","#75504a","#fff3ed","#d8b8ac","#ff947f","#e8ad83","#332321"],["graphite","Graphit","#191c22","#252a32","#343b46","#48515f","#f1f3f6","#b7bec9","#a2b4d2","#b5a2d8","#20242b"],["lemon","Zitrone","#292719","#3b3822","#504b2b","#6c6538","#fffbea","#ddd3a0","#e5cf65","#a8c77d","#302d1d"],["aqua","Lagune","#10272b","#19383d","#245057","#367078","#edffff","#abd4d6","#63d1d0","#79b9ec","#142f33"],["mocha","Mokka","#28201c","#3a2d26","#4d3b31","#6a5142","#fff5ed","#d7c0ad","#d4a17c","#b9a18b","#30251f"],["berry","Beere","#25182a","#38223e","#4c2e55","#69416f","#fff0ff","#d7b6dc","#d78adf","#a68ce8","#2c1c32"],["sky","Himmelblau","#172337","#21334d","#304765","#456184","#f0f7ff","#b5c8df","#80b9f4","#8b9cf0","#1c2b42"],["emerald","Smaragd","#11251f","#1a362c","#25483a","#37634e","#effff6","#add4bd","#62c994","#a0d68a","#152d23"]];
+const CUSTOM_COLOR_KEYS=["bg","surface","surface2","line","text","muted","accent","accent2","sidebar","navActive","navText","buttonText","secondaryButton"];
+function themeFromPreset(t){return {id:t[0],name:t[1],bg:t[2],surface:t[3],surface2:t[4],line:t[5],text:t[6],muted:t[7],accent:t[8],accent2:t[9],sidebar:t[10],navActive:t[4],navText:t[6],buttonText:"#ffffff",secondaryButton:t[4]};}
+function activeTheme(){
+ const custom=(data.customThemes||[]).find(t=>t.id===data.theme);
+ if(custom)return custom;
+ const preset=THEME_DEFS.find(t=>t[0]===data.theme)||THEME_DEFS[0];
+ return themeFromPreset(preset);
+}
 function applyTheme(id){
- const t=THEME_DEFS.find(x=>x[0]===id)||THEME_DEFS[0],root=document.documentElement;
- ["bg","surface","surface2","line","text","muted","accent","accent2","sidebar"].forEach((key,i)=>root.style.setProperty("--"+key,t[i+2]));
- document.body.dataset.theme=t[0];const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t[2];
+ const t=(data.customThemes||[]).find(x=>x.id===id)||themeFromPreset(THEME_DEFS.find(x=>x[0]===id)||THEME_DEFS[0]),root=document.documentElement;
+ CUSTOM_COLOR_KEYS.forEach(key=>root.style.setProperty("--"+key,t[key]||t.surface2||"#172541"));
+ document.body.dataset.theme=t.id;
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=t.bg;
+}
+function themeCardMarkup(t){
+ const active=(data.theme||"ocean")===t.id;
+ return '<div class="theme-card-wrap"><button type="button" class="theme-card'+(active?' active':'')+'" data-theme-choice="'+t.id+'" aria-pressed="'+active+'"><span class="theme-preview" style="--preview-bg:'+t.bg+';--preview-surface:'+t.surface+';--preview-accent:'+t.accent+';--preview-accent2:'+t.accent2+'"><i></i><i></i><b></b></span><span class="theme-card-name">'+escapeHtml(t.name)+'</span><span class="theme-card-check">'+(active?'✓':'')+'</span></button>'+(t.custom?'<button type="button" class="theme-delete-button" data-theme-delete="'+t.id+'" aria-label="Eigenes Design '+escapeHtml(t.name)+' löschen">Löschen</button>':'')+'</div>';
+}
+function openCustomThemeEditor(theme=null){
+ const editor=document.getElementById("customThemeEditor"),form=document.getElementById("customThemeForm");
+ if(!editor||!form)return;
+ form.dataset.editId=theme?.id||"";
+ document.getElementById("customThemeEditorTitle").textContent=theme?"Eigenes Design bearbeiten":"Eigenes Design erstellen";
+ document.getElementById("customThemeName").value=theme?.name||"";
+ CUSTOM_COLOR_KEYS.forEach(key=>{const input=form.elements.namedItem(key);if(input)input.value=theme?.[key]||activeTheme()[key]||"#172541";});
+ document.getElementById("customThemeSave").textContent=theme?"Änderungen speichern":"Design speichern";
+ editor.hidden=false;editor.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function renderThemePicker(){
  const grid=document.getElementById("themeGrid");if(!grid)return;
- grid.innerHTML=THEME_DEFS.map(t=>{const active=(data.theme||"ocean")===t[0];return '<button type="button" class="theme-card'+(active?' active':'')+'" data-theme-choice="'+t[0]+'" aria-pressed="'+active+'"><span class="theme-preview" style="--preview-bg:'+t[2]+';--preview-surface:'+t[3]+';--preview-accent:'+t[8]+';--preview-accent2:'+t[9]+'"><i></i><i></i><b></b></span><span class="theme-card-name">'+t[1]+'</span><span class="theme-card-check">'+(active?'✓':'')+'</span></button>';}).join("");
- grid.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>{data.theme=button.dataset.themeChoice;save();renderThemePicker();}));
+ const customs=(data.customThemes||[]).map(t=>({...t,custom:true}));
+ grid.innerHTML='<button type="button" class="theme-create-card" id="createCustomTheme"><span class="theme-create-plus">＋</span><strong>Erstelle dein eigenes Thema</strong><small>Alle Farben selbst einstellen</small><span class="count-pill">'+customs.length+' / 20 eigene Designs</span></button>'+customs.map(themeCardMarkup).join("")+THEME_DEFS.map(themeFromPreset).map(themeCardMarkup).join("");
+ grid.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>{data.theme=button.dataset.themeChoice;save();}));
+ grid.querySelectorAll("[data-theme-delete]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.themeDelete;const theme=(data.customThemes||[]).find(t=>t.id===id);if(!theme||!confirm('Eigenes Design "'+theme.name+'" löschen?'))return;data.customThemes=data.customThemes.filter(t=>t.id!==id);if(data.theme===id)data.theme="ocean";save();}));
+ document.getElementById("createCustomTheme")?.addEventListener("click",()=>{if((data.customThemes||[]).length>=20){alert("Du hast bereits 20 eigene Designs gespeichert. Lösche zuerst eines, um ein neues zu erstellen.");return;}openCustomThemeEditor();});
+ const count=document.getElementById("customThemeCount");if(count)count.textContent=customs.length+" / 20 eigene Designs";
 }
+function initCustomThemeEditor(){
+ const form=document.getElementById("customThemeForm");if(!form||form.dataset.initialized)return;form.dataset.initialized="true";
+ document.getElementById("customThemeCancel")?.addEventListener("click",()=>{document.getElementById("customThemeEditor").hidden=true;});
+ form.addEventListener("submit",event=>{
+  event.preventDefault();
+  const editId=form.dataset.editId||"",existing=(data.customThemes||[]).find(t=>t.id===editId);
+  if(!existing&&(data.customThemes||[]).length>=20){alert("Du kannst maximal 20 eigene Designs speichern.");return;}
+  const name=document.getElementById("customThemeName").value.trim();
+  if(!name)return;
+  const theme={id:existing?.id||("custom-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)),name};
+  CUSTOM_COLOR_KEYS.forEach(key=>theme[key]=form.elements.namedItem(key).value);
+  data.customThemes=data.customThemes||[];
+  if(existing)data.customThemes=data.customThemes.map(t=>t.id===editId?theme:t);else data.customThemes.push(theme);
+  data.theme=theme.id;
+  document.getElementById("customThemeEditor").hidden=true;
+  save();
+ });
+}
+
 function showSettingsTab(tab){
  document.querySelectorAll("[data-settings-tab]").forEach(button=>{const active=button.dataset.settingsTab===tab;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));});
  document.querySelectorAll(".settings-section").forEach(section=>section.classList.toggle("active",section.id==="settings-"+tab));
  if(tab==="account")initTurnstile();
+ if(tab==="themes")initCustomThemeEditor();
 }
 
 function emptyData(){
-  return {profile:{},grades:[],lessons:[],materials:[],exams:[],theme:"ocean",subjects:[],teachers:[],studyNotes:{}};
+  return {profile:{},grades:[],lessons:[],materials:[],exams:[],theme:"ocean",customThemes:[],subjects:[],teachers:[],studyNotes:{}};
 }
 function loadData(){
   try {
     const d = JSON.parse(localStorage.getItem(KEY)) || {};
     return {
       profile:d.profile||{}, grades:d.grades||[], lessons:d.lessons||[], materials:d.materials||[],
-      exams:d.exams||[], theme:d.theme==="dark"||d.theme==="light"?"ocean":d.theme||"ocean", subjects:d.subjects||[], teachers:d.teachers||[], studyNotes:d.studyNotes||{}
+      exams:d.exams||[], theme:d.theme==="dark"||d.theme==="light"?"ocean":d.theme||"ocean", customThemes:Array.isArray(d.customThemes)?d.customThemes.slice(0,20):[], subjects:d.subjects||[], teachers:d.teachers||[], studyNotes:d.studyNotes||{}
     };
   } catch {
     return emptyData();
@@ -142,7 +189,7 @@ async function loadCloudData(){
   if(!currentUser || currentUser.id!==loadingUserId)return;
   if(row?.settings?.app_data){
     const remote=row.settings.app_data;
-    data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme==="dark"||remote.theme==="light"?"ocean":remote.theme||"ocean",subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
+    data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme==="dark"||remote.theme==="light"?"ocean":remote.theme||"ocean",customThemes:Array.isArray(remote.customThemes)?remote.customThemes.slice(0,20):[],subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
     setAuthStatus("Deine Online-Daten wurden geladen ✓");
   }else{
     // Nur beim allerersten Konto auf diesem Gerät werden vorhandene Gastdaten übernommen.
@@ -475,6 +522,7 @@ function slotLongPressEnd(){clearTimeout(longPressTimer)}
 
 function render(){
   applyTheme(data.theme||"ocean");
+  initCustomThemeEditor();
   renderThemePicker();
   const p=data.profile,name=p.first||"du";
   document.getElementById("welcomeName").textContent=name;
