@@ -106,12 +106,12 @@ function showRegistrationWelcome(){
   if(currentUser || localStorage.getItem(REGISTRATION_WELCOME_SEEN_KEY)==="1")return;
   const overlay=document.getElementById("welcomeAuthOverlay");
   if(!overlay)return;
-  go("profile");
+  go("settings");
   overlay.hidden=false;
   document.getElementById("welcomeAuthGoButton").onclick=()=>{
     localStorage.setItem(REGISTRATION_WELCOME_SEEN_KEY,"1");
     overlay.hidden=true;
-    go("profile");
+    go("settings");
     document.getElementById("authEmail").focus();
   };
   document.getElementById("welcomeAuthLaterButton").onclick=()=>{
@@ -142,7 +142,7 @@ async function loadCloudData(){
   if(!currentUser || currentUser.id!==loadingUserId)return;
   if(row?.settings?.app_data){
     const remote=row.settings.app_data;
-    data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme||"dark",subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
+    data={profile:remote.profile||{},grades:remote.grades||[],lessons:remote.lessons||[],materials:remote.materials||[],exams:remote.exams||[],theme:remote.theme==="dark"||remote.theme==="light"?"ocean":remote.theme||"ocean",subjects:remote.subjects||[],teachers:remote.teachers||[],studyNotes:remote.studyNotes||{}};
     setAuthStatus("Deine Online-Daten wurden geladen ✓");
   }else{
     // Nur beim allerersten Konto auf diesem Gerät werden vorhandene Gastdaten übernommen.
@@ -314,7 +314,7 @@ async function verifySignupCode(){
       hideOtpPanel();
       updateAuthUI();
       showAuthToast("E-Mail bestätigt – du bist jetzt angemeldet!");
-      try{await loadCloudData();go("profile");}
+      try{await loadCloudData();go("settings");}
       catch(e){cloudReady=false;setAuthStatus("Angemeldet, aber Cloud-Speicherung fehlgeschlagen: "+e.message);}
     }
   }catch(e){setAuthStatus("Code konnte nicht geprüft werden: "+(e.message||"Bitte erneut versuchen."));}
