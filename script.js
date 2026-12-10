@@ -1005,6 +1005,7 @@ function coachDeleteChat(id){
 }
 function coachRenderChatList(){
   const select=document.getElementById("coachChatSelect");if(!select)return;select.replaceChildren();
+  const deleteButton=document.getElementById("coachDeleteChatButton");if(deleteButton)deleteButton.disabled=coachChats.length===0||!activeCoachChatId;
   if(!coachChats.length){const o=document.createElement("option");o.value="";o.textContent="Noch keine Chats vorhanden";select.appendChild(o);return;}
   coachChats.forEach((chat,index)=>{const o=document.createElement("option");o.value=chat.id;o.textContent=(index+1)+". "+chat.title;o.selected=chat.id===activeCoachChatId;select.appendChild(o);});
 }
@@ -1385,6 +1386,7 @@ document.getElementById("coachMode").addEventListener("change",event=>{coachSetM
 document.getElementById("coachAskButton").addEventListener("click",coachAskAI);
 document.getElementById("coachNewChatButton").addEventListener("click",coachStartNewChat);
 document.getElementById("coachChatSelect").addEventListener("change",e=>{if(e.target.value)coachOpenChat(e.target.value);});
+document.getElementById("coachDeleteChatButton").addEventListener("click",()=>{const id=document.getElementById("coachChatSelect").value;if(id)coachDeleteChat(id);});
 document.getElementById("coachFileInput").addEventListener("change",e=>coachStudioHandleFile(e.target.files?.[0]));
 document.getElementById("coachStudioClose").addEventListener("click",coachStudioClose);
 document.getElementById("coachStudioMic").addEventListener("click",coachStudioStartVoice);
