@@ -448,3 +448,7 @@ body.coach-studio-open{overflow:hidden}
 
 .theme-card[data-custom-theme="true"]{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .theme-hold-hint{align-self:flex-end;color:var(--muted);font-size:9px;padding:5px 2px}
+
+.coach-delete-chat-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:10px;padding:9px 14px;border:1px solid rgba(225,127,138,.5);border-radius:11px;background:transparent;color:var(--text);font:inherit;font-weight:700;cursor:pointer;transition:background .15s,transform .15s;}
+.coach-delete-chat-button:not(:disabled):active{background:rgba(225,127,138,.16);transform:scale(.98)}
+.coach-delete-chat-button:disabled{opacity:.42;cursor:not-allowed}
