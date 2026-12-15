@@ -61,9 +61,15 @@
       </section>
 
       <section class="page" id="page-timetable">
-        <div class="page-heading"><div><p class="eyebrow">DEINE WOCHE</p><h1>Stundenplan</h1><p class="muted">Füge Unterrichtsstunden und optional deine Lehrkräfte hinzu.</p></div></div>
-        <article class="panel timetable-editor">
-          <div class="panel-heading"><div><p class="eyebrow">SCHRITT 1 · FÄCHER</p><h2>Fächer selbst erstellen</h2></div><span class="count-pill">Name & Farbe frei wählbar</span></div>
+        <div class="page-heading"><div><p class="eyebrow">DEINE WOCHE</p><h1>Stundenplan</h1><p class="muted">Hier siehst du direkt deinen Wochenstundenplan.</p></div></div>
+        <article class="panel timetable-editor timetable-main-panel">
+          <div class="panel-heading timetable-heading"><div><p class="eyebrow">DEIN WOCHENPLAN</p><h2>Deine Unterrichtsstunden</h2></div><button type="button" class="timetable-options-button" id="clearTimetableButton" aria-label="Stundenplan löschen" title="Stundenplan löschen">⋯</button></div>
+          <div class="timetable-scroll"><div id="timetableGrid" class="timetable-grid" aria-label="Wochenstundenplan"></div></div>
+          <p class="small-note muted">Tipp: Eine Stunde lange gedrückt halten, um sie zu löschen. Du wirst vorher gefragt.</p>
+        </article>
+        <article class="panel timetable-editor timetable-settings-panel">
+          <div class="panel-heading"><div><p class="eyebrow">BEARBEITEN</p><h2>Fächer und Lehrkräfte verwalten</h2></div><span class="count-pill">Einstellungen</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">FÄCHER</p><h2>Fächer selbst erstellen</h2></div><span class="count-pill">Name & Farbe frei wählbar</span></div>
           <form id="subjectForm" class="subject-form">
             <label>Fachname<input id="subjectName" required maxlength="35" placeholder="z. B. Mathematik"></label>
             <label>Kürzel (optional)<input id="subjectShort" maxlength="6" placeholder="z. B. M"></label>
@@ -71,9 +77,7 @@
             <button class="primary-button" type="submit">+ Fach anlegen</button>
           </form>
           <div id="subjectChips" class="subject-chips"></div>
-        </article>
-        <article class="panel timetable-editor">
-          <div class="panel-heading timetable-heading"><div><p class="eyebrow">SCHRITT 2 · STUNDENPLAN</p><h2>Fach auswählen und Stunden antippen</h2></div><button type="button" class="timetable-options-button" id="clearTimetableButton" aria-label="Stundenplan löschen" title="Stundenplan löschen">⋯</button></div>
+          <div class="panel-heading timetable-heading timetable-edit-heading"><div><p class="eyebrow">STUNDEN UND LEHRKRÄFTE</p><h2>Fach auswählen und Stunden bearbeiten</h2></div></div>
           <div class="timetable-toolbar">
             <label>Aktives Fach<select id="activeSubject"></select></label>
             <div class="mode-switch" role="group" aria-label="Bearbeitungsmodus"><button type="button" class="mode-button active" data-mode="subject">Fächer eintragen</button><button type="button" class="mode-button" data-mode="teacher">Lehrer zuordnen</button></div>
@@ -82,9 +86,7 @@
             <form id="teacherForm" class="teacher-form"><label>Lehrkraft hinzufügen<input id="teacherName" maxlength="50" placeholder="Name der Lehrkraft"></label><button class="secondary-button" type="submit">+ Lehrer</button></form>
             <div class="teacher-selection"><select id="activeTeacher" hidden aria-hidden="true" tabindex="-1"></select><div id="teacherChips" class="teacher-chips" aria-label="Lehrkräfte auswählen"></div><p class="small-note muted">Antippen zum Auswählen · gedrückt halten zum Löschen</p></div>
           </div>
-          <p class="timetable-hint" id="timetableHint">Wähle oben ein Fach und tippe auf die Stunden, in denen du es hast. Tippe erneut, um es zu ändern.</p>
-          <div class="timetable-scroll"><div id="timetableGrid" class="timetable-grid" aria-label="Wochenstundenplan"></div></div>
-          <p class="small-note muted">Tipp: Eine Stunde lange gedrückt halten, um sie zu löschen. Du wirst vorher gefragt.</p>
+          <p class="timetable-hint" id="timetableHint">Wähle unten ein Fach und tippe anschließend oben auf die Stunden, in denen du es hast. Tippe erneut, um es zu ändern.</p>
         </article>
       </section>
 
