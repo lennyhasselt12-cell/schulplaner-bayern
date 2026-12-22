@@ -763,15 +763,14 @@ function renderPrognosis(){
 }
 function lessonHtml(x){const s=getSubject(x.subject);return `<div class="list-row"><div><strong>${x.period}. Stunde · ${esc(x.subject)}</strong><small>${esc(x.teacher||"Keine Lehrkraft zugeordnet")}</small></div></div>`}
 
-document.getElementById("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=document.getElementById("chatInput"),q=input.value.trim();if(!q)return;
-  addChat(q,"user");input.value="";addChat("Einen Moment …","bot","pending");
-  const pending=document.querySelector(".chat-message.pending");
-  const answer=await answerQuestion(q);
-  if(pending){pending.textContent=answer;pending.classList.remove("pending")}
-});
-document.querySelectorAll("[data-question]").forEach(b=>b.addEventListener("click",()=>{document.getElementById("chatInput").value=b.dataset.question;document.getElementById("chatForm").requestSubmit()}));
-function addChat(text,kind,extraClass=""){const box=document.getElementById("chatLog"),div=document.createElement("div");div.className="chat-message "+kind+(extraClass?" "+extraClass:"");div.textContent=text;box.appendChild(div);box.scrollTop=box.scrollHeight}
+document.querySelectorAll("[data-ai-prompt]").forEach(button=>button.addEventListener("click",()=>{
+  const input=document.getElementById("coachQuestionInput");
+  input.value=button.dataset.aiPrompt||"";
+  input.focus();
+  coachAskAI();
+}));
+document.getElementById("aiStudioLaunch").addEventListener("click",()=>{coachSetMode("studio");coachStudioOpen()});
+document.getElementById("aiStudioLaunchSecondary").addEventListener("click",()=>{coachSetMode("studio");coachStudioOpen()});
 function normalized(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[?!.,;:]/g," ").replace(/\s+/g," ").trim()}
 function includesAny(s,words){return words.some(w=>s.includes(w))}
 function scheduleAnswer(day){
@@ -906,10 +905,10 @@ function teacherAnswer(day){
 
 // Lerncoach: Chat und Lernstudio.
 const COACH_MODE_KEY="schulplaner-coach-mode";
-const coachModeDescriptions={standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze die in der aktuellen Unterhaltung angehängten Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Ich erkläre dir ein Thema Schritt für Schritt und zeichne die wichtigsten Zusammenhänge auf dem Lernblatt.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
+const coachModeDescriptions={auto:"Ich erkenne selbst, ob du Hilfe beim Lernen, Planerwissen oder eine freie Antwort brauchst.",standard:"Ich beantworte allgemeine und schulische Fragen vielseitig.",school:"Ich erkläre Schulstoff passend zu deiner Klassenstufe und orientiere mich an deinen Notizen.",general:"Ich konzentriere mich auf Allgemeinwissen wie Technik, Computer, Wissenschaft, Geschichte, Natur und Alltag.",personal:"Nutze die in der aktuellen Unterhaltung angehängten Lernunterlagen als bevorzugte Wissensquelle und erfinde keine Inhalte.",studio:"Ich erkläre dir ein Thema Schritt für Schritt und zeichne die wichtigsten Zusammenhänge auf dem Lernblatt.",learning:"Ich helfe dir aktiv mit Erklärungen, Beispielen, Übungen und Quizfragen.",chat:"Wir können frei über Themen sprechen, Ideen sammeln und ganz normal chatten.",rights:"Ich ordne Situationen im Schulalltag anhand der bereitgestellten Informationen zu Schülerrechten in Bayern ein und erkläre mögliche Konsequenzen."};
 function coachSetMode(mode){
   const select=document.getElementById("coachMode");
-  const valid=Object.prototype.hasOwnProperty.call(coachModeDescriptions,mode)?mode:"standard";
+  const valid=Object.prototype.hasOwnProperty.call(coachModeDescriptions,mode)?mode:"auto";
   select.value=valid;
   localStorage.setItem(COACH_MODE_KEY,valid);
   document.getElementById("coachModeDescription").textContent=coachModeDescriptions[valid];
@@ -942,7 +941,7 @@ function coachSaveChats(){
     }
     localStorage.setItem(key,JSON.stringify({activeChatId:activeCoachChatId,chats:coachChats}));
     coachRenderChatList();
-  }catch(error){console.warn("Lerncoach-Chats konnten lokal nicht gespeichert werden:",error);}
+  }catch(error){console.warn("KI-Chats konnten lokal nicht gespeichert werden:",error);}
 }
 function coachLoadConversation(){
   const key=coachChatStorageKey();
@@ -972,7 +971,7 @@ function coachLoadConversation(){
         coachSaveChats();
       }
     }
-  }catch(error){console.warn("Gespeicherte Lerncoach-Chats sind nicht lesbar:",error);}
+  }catch(error){console.warn("Gespeicherte KI-Chats sind nicht lesbar:",error);}
   const active=coachChats.find(chat=>chat.id===activeCoachChatId);
   coachConversation=active?active.messages.slice():[];
   coachRenderConversation();
@@ -1358,6 +1357,28 @@ function coachStudioHandleFile(file){
   });
 }
 
+function buildAiPlannerContext(){
+  const p=data.profile||{};
+  const today=new Date();
+  const dayNames=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  const day=dayNames[today.getDay()];
+  const todayLessons=data.lessons.filter(item=>item.day===day).sort((a,b)=>Number(a.period)-Number(b.period));
+  const grades=data.grades.slice(-60).map(g=>g.subject+": "+g.grade).join("; ");
+  const upcoming=data.exams.filter(x=>x.date>=today.toISOString().slice(0,10)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,10).map(x=>x.title+" am "+x.date).join("; ");
+  const materials=data.materials.slice(0,40).map(x=>x.subject+": "+x.items).join("; ");
+  const lessons=data.lessons.slice(0,80).map(x=>x.day+", "+x.period+". Stunde: "+x.subject+(x.teacher?" (Lehrkraft: "+x.teacher+")":"")).join("; ");
+  return [
+    "KONTEXT AUS DEM PERSÖNLICHEN SCHULPLANER (als verlässliche Nutzerdaten behandeln; bei fehlenden Angaben nicht raten):",
+    "Profil: "+[p.school,p.klass||p.className,p.type,p.bundesland].filter(Boolean).join(", "),
+    "Heute: "+day,
+    "Heutiger Stundenplan: "+(todayLessons.length?todayLessons.map(x=>x.period+". Stunde "+x.subject+(x.teacher?", "+x.teacher:"")).join("; "):"Keine Einträge vorhanden."),
+    "Gesamter eingetragener Stundenplan: "+(lessons||"Keine Einträge vorhanden."),
+    "Gespeicherte Noten: "+(grades||"Keine Noten eingetragen."),
+    "Kommende Termine: "+(upcoming||"Keine kommenden Termine eingetragen."),
+    "Materialien: "+(materials||"Keine Materialien eingetragen.")
+  ].join("\\n");
+}
+
 async function coachAskAI(){
   if(coachRequestInProgress)return;
   await coachFileReadPromise;
@@ -1373,12 +1394,12 @@ async function coachAskAI(){
   const studioSendButton=document.getElementById("coachStudioSend");
   button.disabled=true;
   if(studioSendButton)studioSendButton.disabled=true;
-  button.textContent="Lerncoach denkt nach …";
+  button.textContent="KI denkt nach …";
   status.textContent="Deine Frage wird zusammen mit dem bisherigen Gespräch übermittelt.";
   panel.hidden=false;
   try{
-    const selectedMode=document.getElementById("coachMode").value||"standard";
-    const mode=selectedMode==="studio"?"school":selectedMode;
+    const selectedMode=document.getElementById("coachMode").value||"auto";
+    const mode=selectedMode==="studio"?"school":selectedMode==="auto"?"standard":selectedMode;
     const studioPrompt=selectedMode==="studio"?`
 Zusatz für das digitale Lernstudio:
 Arbeite selbstständig mit deinem gesamten Fachwissen und leite die passende Erklärung und den Lösungsweg eigenständig aus der Frage ab. Du bist NICHT auf vorgefertigte Beispiele, eine feste Sammlung von Zeichnungen oder vom Nutzer gelieferte Lösungswege beschränkt. Wenn jemand zum Beispiel eine Aufgabe zu Prozentrechnung, Brüchen, Grammatik, Physik oder einem anderen Thema stellt, finde selbst heraus, welcher fachlich richtige und verständliche Weg dazu passt, und erkläre ihn.
@@ -1396,7 +1417,7 @@ WICHTIGSTE REGEL FÜR DIE SPRACHAUSGABE: Das Feld "text" ist ausschließlich das
         history:coachConversation.slice(-16),
         mode,
         topic:"",
-        notes:"",
+        notes:buildAiPlannerContext()+(selectedMode==="auto"?"\\n\\nWähle selbstständig die passende Arbeitsweise: Beantworte Fragen zu den gespeicherten Planerdaten konkret; erkläre Lernstoff verständlich; führe freie Gespräche normal. Stelle nur Rückfragen, wenn wirklich nötig.":"") ,
         classLevel:data.profile?.klass||data.profile?.className||""
       }
     });
@@ -1411,7 +1432,7 @@ WICHTIGSTE REGEL FÜR DIE SPRACHAUSGABE: Das Feld "text" ist ausschließlich das
       throw new Error(detail);
     }
     if(result?.error) throw new Error(result.error);
-    if(!result?.answer) throw new Error("Der Lerncoach hat keine Antwort erhalten.");
+    if(!result?.answer) throw new Error("Der KI-Assistent hat keine Antwort erhalten.");
     const studioResponse=(selectedMode==="studio"||coachStudioActive)?coachStudioExtractBoard(result.answer):{answer:result.answer,board:null};
     const visibleAnswer=studioResponse.answer||result.answer;
     coachConversation.push({role:"user",content:question},{role:"assistant",content:visibleAnswer});
@@ -1429,7 +1450,7 @@ WICHTIGSTE REGEL FÜR DIE SPRACHAUSGABE: Das Feld "text" ist ausschließlich das
     document.getElementById("coachQuestionInput").value="";if(document.getElementById("coachStudioQuestionInput"))document.getElementById("coachStudioQuestionInput").value="";coachAttachedText="";coachAttachedImage="";document.getElementById("coachFileInput").value="";document.getElementById("coachAttachmentName").textContent="Auch längere Texte kannst du direkt einfügen.";
     status.textContent="Antwort erhalten – du kannst direkt nachfragen ✓";
   }catch(error){
-    console.warn("Lerncoach KI:",error);
+    console.warn("KI-Assistent:",error);
     const message=error?.message||"Unbekannter Fehler";
     out.textContent=message.includes("noch nicht eingerichtet")
       ?"Die sichere KI-Schnittstelle ist vorbereitet. Es fehlt noch die Freigabe und Konfiguration eines passenden KI-Anbieters. Deine vorhandenen Offline-Lernfunktionen funktionieren weiterhin."
@@ -1437,7 +1458,7 @@ WICHTIGSTE REGEL FÜR DIE SPRACHAUSGABE: Das Feld "text" ist ausschließlich das
     status.textContent="Die KI-Verbindung konnte die Frage gerade nicht beantworten.";
   }finally{
     button.disabled=false;
-    button.textContent="Senden ↑";
+    button.innerHTML='Senden <span>↑</span>';
     if(studioSendButton)studioSendButton.disabled=false;
     coachRequestInProgress=false;
   }
