@@ -1701,3 +1701,246 @@ body{
   .welcome-row:before,.timetable-board-v4 .tt-slot.filled{animation:none!important}
   .page{animation:none!important}
 }
+
+
+/* ==========================================================
+   CAMPUS V7 — ULTIMATE POLISH
+   Finaler Responsive-Pass für kleine WebViews + klare App-UI.
+   Nur Darstellung: keine IDs, Datenmodelle oder Handler geändert.
+   ========================================================== */
+
+/* A. Harte Layout-Grenzen: kein Element darf den Viewport verbreitern. */
+html{
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
+  scrollbar-gutter:stable;
+}
+body{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:clip;
+}
+.app-shell{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:clip;
+}
+.sidebar{flex:0 0 250px;min-width:0}
+.main{
+  flex:1 1 0%;
+  width:0;
+  min-width:0;
+  max-width:1500px;
+  overflow-x:clip;
+}
+.page,.page.active,.page-heading,.welcome-row,
+.dashboard-grid,.content-grid,.grades-command-layout,
+.grades-top-grid,.panel,.panel-heading,.form-grid,
+.subject-form,.timetable-toolbar,.coach-toolbar,
+.coach-setup,.assistant-panel,.settings-section{
+  min-width:0;
+  max-width:100%;
+}
+.page{overflow-x:clip}
+.panel *{min-width:0}
+.panel :where(input,select,textarea,button){max-width:100%}
+:where(.dashboard-grid,.content-grid,.grades-top-grid,.stats-grid,
+       .form-grid,.subject-form,.timetable-toolbar,.theme-grid){
+  grid-template-columns:repeat(auto-fit,minmax(0,1fr));
+}
+img,svg,video,canvas,iframe{max-width:100%}
+.table-wrap,.chat-log,.settings-tabs{max-width:100%;overscroll-behavior-x:contain}
+
+/* B. Eine durchgängige Oberfläche statt einzelner, uneinheitlicher Karten. */
+:root{
+  --v7-radius:25px;
+  --v7-line:color-mix(in srgb,var(--accent) 21%,var(--line));
+  --v7-glow:0 16px 46px color-mix(in srgb,var(--accent) 9%,transparent);
+  --v7-motion:cubic-bezier(.18,.78,.22,1);
+}
+body{
+  background:
+    radial-gradient(ellipse at 8% 2%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 35%),
+    radial-gradient(ellipse at 96% 28%,color-mix(in srgb,var(--accent2) 11%,transparent),transparent 32%),
+    var(--bg);
+}
+.panel,.stat-card,.notice,.material-card,.list-row,.theme-card{
+  border-color:var(--v7-line);
+  box-shadow:var(--v7-glow),inset 0 1px 0 #ffffff0b;
+}
+.panel{border-radius:var(--v7-radius)}
+.panel-heading{align-items:center}
+.panel-heading h2{letter-spacing:-.35px}
+.page-heading{align-items:flex-end}
+.page-heading .muted{max-width:620px;line-height:1.55}
+.primary-button{
+  min-height:44px;
+  border-radius:13px;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.secondary-button,.text-button,.mode-button,.settings-tab,
+.weekday-tab,.quick-question,.theme-edit-button,.theme-delete-button{
+  border-radius:12px;
+}
+:where(button,input,select,textarea):focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+.panel,.stat-card,.material-card,.list-row,.subject-chip,.teacher-chip,.theme-card{
+  transition:transform .24s var(--v7-motion),border-color .24s,box-shadow .24s,filter .24s;
+}
+@media(hover:hover){
+  .panel:hover{transform:translateY(-2px)}
+  .stat-card:hover,.material-card:hover,.list-row:hover,.theme-card:hover{
+    transform:translateY(-3px);
+    border-color:color-mix(in srgb,var(--accent) 44%,var(--line));
+    box-shadow:0 20px 46px #00000020,var(--v7-glow);
+  }
+}
+
+/* C. Übersicht: Karten sauber ausrichten und Inhalte schneller erfassen. */
+.dashboard-grid{align-items:stretch}
+.dashboard-grid>.panel{min-width:0;height:100%}
+.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat-card{min-width:0;overflow:hidden}
+.stat-card>div{min-width:0}
+.stat-card small{line-height:1.35}
+.welcome-row{isolation:isolate}
+.welcome-row h1{line-height:1.06}
+.date-card{flex:0 0 auto}
+
+/* D. Noten: Tabellen und Eingaben bleiben auch in schmalen Fenstern lesbar. */
+.grades-command-layout,.grades-ledger,.grade-entry-panel,.grade-average-hero{min-width:0}
+.grade-entry-panel .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grades-ledger .table-wrap{overflow-x:auto;overscroll-behavior-x:contain}
+.grades-ledger table{width:100%;border-spacing:0}
+.grades-ledger tbody tr{transition:background .2s,transform .2s}
+.grades-ledger tbody tr:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.average-filter{max-width:100%}
+
+/* E. Stundenplan: fünf Tage bleiben fest im sichtbaren Bereich. */
+.timetable-board-v4,.timetable-control-deck{width:100%;min-width:0;max-width:100%}
+.timetable-board-v4 .timetable-scroll{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden !important;
+  touch-action:pan-y pinch-zoom;
+  overscroll-behavior-x:none;
+}
+.timetable-board-v4 .timetable-grid{
+  display:grid;
+  width:100% !important;
+  max-width:100%;
+  min-width:0 !important;
+  grid-template-columns:clamp(22px,3.8vw,48px) repeat(5,minmax(0,1fr)) !important;
+}
+.timetable-board-v4 .tt-day,.timetable-board-v4 .tt-period,
+.timetable-board-v4 .tt-slot{min-width:0;max-width:100%}
+.timetable-board-v4 .tt-slot{overflow:hidden;overflow-wrap:anywhere}
+.timetable-board-v4 .tt-slot strong,.timetable-board-v4 .tt-slot small{
+  display:block;max-width:100%;overflow-wrap:anywhere;text-align:center;
+}
+.timetable-control-deck .subject-form{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 88px auto}
+.timetable-control-deck .subject-chips,.timetable-control-deck .teacher-chips{min-width:0}
+.timetable-control-deck .subject-chip,.timetable-control-deck .teacher-chip{max-width:100%;overflow-wrap:anywhere}
+
+/* F. Materialien, Termine und Chats: gleiche Abstände, bessere Lesbarkeit. */
+.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.material-card,.list-row{min-width:0;overflow-wrap:anywhere}
+.assistant-panel,.coach-setup,.coach-history-panel,.coach-output{width:100%;min-width:0}
+.chat-form,.chat-log,.chat-message{min-width:0}
+.chat-message{overflow-wrap:anywhere}
+.coach-composer-bottom{min-width:0}
+.coach-composer-bottom #coachAttachmentName{overflow-wrap:anywhere}
+.settings-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.settings-tabs::-webkit-scrollbar{display:none}
+
+/* G. Feinschliff für iPhone, TikTok-WebView und schmale Displays. */
+@media(max-width:900px){
+  .sidebar{flex-basis:215px}
+  .main{padding-left:clamp(12px,3vw,24px);padding-right:clamp(12px,3vw,24px)}
+  .dashboard-grid,.content-grid,.grades-top-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+  html,body,.app-shell,.main,.page{
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:clip !important;
+  }
+  .app-shell{display:block}
+  .sidebar{flex:none}
+  .main{padding:0 11px calc(92px + env(safe-area-inset-bottom)) !important}
+  .page{padding-top:17px}
+  .page-heading{margin-bottom:17px;gap:10px}
+  .page-heading h1,.welcome-row h1{font-size:clamp(28px,8vw,38px)}
+  .welcome-row{padding:19px 15px;border-radius:22px;gap:9px}
+  .welcome-row .muted{font-size:11px}
+  .date-card{min-width:72px;padding:8px}
+  .date-card strong{font-size:12px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat-card{padding:11px;gap:7px;min-height:82px}
+  .stat-card small{font-size:9px}
+  .stat-card strong{font-size:19px}
+  .stat-icon{width:32px;height:32px;flex:0 0 32px}
+  .dashboard-grid,.content-grid,.grades-top-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .panel{padding:15px;border-radius:19px;margin-bottom:12px}
+  .panel-heading{gap:8px}
+  .grade-entry-panel .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grade-entry-panel .form-grid .primary-button{grid-column:1/-1}
+  .grades-ledger table{width:100%;min-width:0;table-layout:fixed}
+  .grades-ledger th,.grades-ledger td{padding:9px 5px;font-size:10px;overflow-wrap:anywhere}
+  .timetable-board-v4 .timetable-scroll{padding:11px 5px 8px}
+  .timetable-board-v4 .timetable-grid{
+    width:100% !important;min-width:0 !important;
+    grid-template-columns:20px repeat(5,minmax(0,1fr)) !important;
+    gap:3px;
+  }
+  .timetable-board-v4 .tt-corner,.timetable-board-v4 .tt-day{
+    min-height:38px;padding:7px 1px;font-size:9px;border-radius:8px;
+  }
+  .timetable-board-v4 .tt-period,.timetable-board-v4 .tt-slot{min-height:58px;border-radius:7px}
+  .timetable-board-v4 .tt-period{font-size:9px}
+  .timetable-board-v4 .tt-slot{padding:3px 1px;gap:2px}
+  .timetable-board-v4 .tt-slot strong{font-size:clamp(7px,2.4vw,9px);line-height:1.12}
+  .timetable-board-v4 .tt-slot small{display:none}
+  .timetable-toolbar{grid-template-columns:minmax(0,1fr);gap:10px}
+  .mode-switch{display:flex;width:100%;min-width:0}
+  .mode-button{min-width:0;flex:1;padding:9px 5px;font-size:10px}
+  .timetable-control-deck .subject-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .timetable-control-deck .subject-form label:nth-child(3){grid-column:1/-1}
+  .timetable-control-deck .subject-form button{grid-column:1/-1}
+  .teacher-form{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+  .cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .coach-toolbar{align-items:stretch}
+  .coach-mode-label{min-width:0}
+  .coach-composer-bottom{display:flex;flex-wrap:wrap}
+  .coach-composer-bottom .primary-button{width:100%}
+  .chat-form input{min-width:0}
+  .settings-tabs{position:static !important}
+  .settings-tab{min-width:max-content;padding:10px 11px;font-size:10px}
+  .custom-theme-editor,.theme-card{min-width:0}
+}
+@media(max-width:390px){
+  .main{padding-left:8px !important;padding-right:8px !important}
+  .panel{padding:12px}
+  .welcome-row{padding:16px 12px}
+  .stats-grid{gap:6px}
+  .stat-card{padding:9px;gap:6px}
+  .stat-card small{font-size:8px}
+  .timetable-board-v4 .timetable-grid{
+    grid-template-columns:18px repeat(5,minmax(0,1fr)) !important;gap:2px;
+  }
+  .timetable-board-v4 .tt-day{font-size:8px}
+  .timetable-board-v4 .tt-period,.timetable-board-v4 .tt-slot{min-height:53px}
+  .timetable-board-v4 .tt-slot strong{font-size:7px}
+  .grade-entry-panel .form-grid{grid-template-columns:minmax(0,1fr)}
+  .grade-entry-panel .form-grid .primary-button{grid-column:1}
+  .cards-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
