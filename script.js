@@ -1399,7 +1399,7 @@ async function coachAskAI(){
   panel.hidden=false;
   try{
     const selectedMode=document.getElementById("coachMode").value||"auto";
-    const mode=selectedMode==="studio"?"school":selectedMode==="auto"?"standard":selectedMode;
+    const mode=selectedMode==="auto"?"standard":selectedMode;
     const studioPrompt=selectedMode==="studio"?`
 Zusatz für das digitale Lernstudio:
 Arbeite selbstständig mit deinem gesamten Fachwissen und leite die passende Erklärung und den Lösungsweg eigenständig aus der Frage ab. Du bist NICHT auf vorgefertigte Beispiele, eine feste Sammlung von Zeichnungen oder vom Nutzer gelieferte Lösungswege beschränkt. Wenn jemand zum Beispiel eine Aufgabe zu Prozentrechnung, Brüchen, Grammatik, Physik oder einem anderen Thema stellt, finde selbst heraus, welcher fachlich richtige und verständliche Weg dazu passt, und erkläre ihn.
