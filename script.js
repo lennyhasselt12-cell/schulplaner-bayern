@@ -13,6 +13,7 @@ let data = loadData();
 let selectedDay = days[(new Date().getDay()+6)%7] || "Montag";
 if (!days.includes(selectedDay)) selectedDay = "Montag";
 let timetableMode = "subject";
+let gradeAverageFilter = "all";
 let longPressTimer = null;
 let longPressTriggered = false;
 let subjectLongPressTimer = null;
@@ -455,6 +456,7 @@ document.getElementById("gradeForm").addEventListener("submit",e=>{
   data.grades.push({id:Date.now(),subject:val("gradeSubject"),grade:base+adjustment,gradeBase:base,gradeModifier:modifier,type:val("gradeType")});
   e.target.reset();save();
 });
+document.getElementById("gradeAverageSubject").addEventListener("change",event=>{gradeAverageFilter=event.target.value;renderGradeAverage();});
 document.getElementById("subjectForm").addEventListener("submit",e=>{
   e.preventDefault();
   const name=val("subjectName");
@@ -546,6 +548,21 @@ function slotLongPressStart(id){
 }
 function slotLongPressEnd(){clearTimeout(longPressTimer)}
 
+function renderGradeAverage(){
+  const select=document.getElementById("gradeAverageSubject");
+  if(!select)return;
+  const subjects=[...new Set(data.grades.map(g=>String(g.subject||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de"));
+  if(gradeAverageFilter!=="all"&&!subjects.includes(gradeAverageFilter))gradeAverageFilter="all";
+  select.innerHTML='<option value="all">Alle Fächer</option>'+subjects.map(subject=>'<option value="'+esc(subject)+'">'+esc(subject)+'</option>').join("");
+  select.value=gradeAverageFilter;
+  const filtered=gradeAverageFilter==="all"?data.grades:data.grades.filter(g=>String(g.subject||"").trim()===gradeAverageFilter);
+  const average=filtered.length?filtered.reduce((sum,g)=>sum+Number(g.grade||0),0)/filtered.length:null;
+  document.getElementById("average").textContent=average===null?"—":average.toFixed(2).replace(".",",");
+  const description=document.getElementById("averageDescription");
+  if(description)description.textContent=filtered.length
+    ? (gradeAverageFilter==="all"?"Durchschnitt über alle Fächer":"Durchschnitt in "+gradeAverageFilter)+" · "+filtered.length+" "+(filtered.length===1?"Note":"Noten")
+    : (gradeAverageFilter==="all"?"Noch keine Noten eingetragen.":"Für dieses Fach sind noch keine Noten eingetragen.");
+}
 function render(){
   applyTheme(data.theme||"ocean");
   initCustomThemeEditor();
@@ -559,8 +576,8 @@ function render(){
   document.getElementById("todayLabel").textContent=new Intl.DateTimeFormat("de-DE",{weekday:"long"}).format(new Date()).toUpperCase();
   document.getElementById("gradeCount").textContent=data.grades.length;
   document.getElementById("subjectCount").textContent=new Set(data.lessons.map(x=>x.subject)).size;
-  const avg=data.grades.length?(data.grades.reduce((a,x)=>a+x.grade,0)/data.grades.length).toFixed(2).replace(".",","):"—";
-  document.getElementById("average").textContent=avg;document.getElementById("gradeTotal").textContent=`${data.grades.length} Einträge`;
+  renderGradeAverage();
+  document.getElementById("gradeTotal").textContent=`${data.grades.length} Einträge`;
   document.getElementById("gradeRows").innerHTML=data.grades.length?data.grades.map(x=>`<tr><td>${esc(x.subject)}</td><td><span class="grade-badge">${x.gradeBase!==undefined?`${x.gradeBase}${x.gradeModifier||""}`:x.grade}</span></td><td>${esc(gradeTypeLabel(x.type))}</td><td><button class="delete-button" data-remove="grades" data-id="${x.id}">Löschen</button></td></tr>`).join(""):'<tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr>';
   const todayKey=new Date().toISOString().slice(0,10);
   const upcoming=[...data.exams].filter(x=>x.date>=todayKey).sort((a,b)=>a.date.localeCompare(b.date));
