@@ -1057,3 +1057,181 @@ h1,h2,h3,.brand strong,.stat-card strong,.average{font-family:'Space Grotesk','M
 @media(prefers-reduced-motion:reduce){
   .welcome-row:before,.welcome-row:after,.brand-mark:after{animation:none!important}
 }
+
+
+/* ==========================================================
+   CAMPUS V4 — FULL APP EXPERIENCE
+   Spezifische neue Komposition für Noten, Stundenplan,
+   Materialien, Termine und Lerncoach.
+   ========================================================== */
+.page-grades-v4,.page-timetable-v4{--page-aura:color-mix(in srgb,var(--accent) 25%,transparent)}
+.page-grades-v4:before,.page-timetable-v4:before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:580px;height:580px;top:80px;right:-240px;border-radius:50%;
+  background:radial-gradient(circle,var(--page-aura),transparent 68%);
+  animation:campusFloat 18s ease-in-out infinite alternate;
+}
+.grades-command-layout{display:grid;gap:18px}
+.grades-top-grid{grid-template-columns:minmax(0,1.08fr) minmax(310px,.82fr);align-items:stretch}
+.grade-entry-panel{
+  position:relative;overflow:hidden;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 93%,var(--accent)),var(--surface));
+}
+.grade-entry-panel:after{
+  content:"＋";position:absolute;right:18px;top:15px;font-family:'Space Grotesk',sans-serif;
+  font-size:115px;line-height:1;font-weight:700;color:color-mix(in srgb,var(--accent) 9%,transparent);
+  transform:rotate(-12deg);pointer-events:none;
+}
+.grade-panel-kicker{display:flex;align-items:center;gap:14px;margin-bottom:23px;position:relative;z-index:1}
+.grade-panel-kicker h2{margin:0;font-size:23px}
+.grade-kicker-icon{
+  width:51px;height:51px;display:grid;place-items:center;border-radius:17px;
+  background:linear-gradient(145deg,var(--accent),var(--accent2));color:var(--buttonText);
+  font-size:24px;box-shadow:0 10px 24px var(--campus-glow);
+}
+.grade-entry-panel .form-grid{position:relative;z-index:1;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.grade-entry-panel .form-grid label{gap:9px}
+.grade-entry-panel .form-grid input,.grade-entry-panel .form-grid select{
+  min-height:51px;border-radius:14px;font-size:13px;
+}
+.grade-entry-panel .form-grid .primary-button{grid-column:1/-1;min-height:51px;font-size:13px}
+.grade-average-hero{
+  min-height:100%;justify-content:space-between;padding:27px;
+  background:
+    radial-gradient(ellipse at 90% 12%,color-mix(in srgb,var(--accent2) 32%,transparent),transparent 45%),
+    radial-gradient(ellipse at 10% 100%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 48%),
+    linear-gradient(145deg,var(--surface2),var(--surface));
+  border-color:color-mix(in srgb,var(--accent) 32%,var(--line));
+}
+.grade-average-hero .average-heading{align-items:flex-start}
+.grade-average-hero .average-heading h2{font-size:21px}
+.grade-average-hero .average{font-size:clamp(72px,9vw,108px);letter-spacing:-7px;line-height:.95;margin:28px 0 15px}
+.grade-average-hero .average-filter{background:color-mix(in srgb,var(--bg) 68%,transparent);backdrop-filter:blur(8px)}
+.grade-average-hero .average-orb{width:58px;height:58px;font-size:23px}
+.grade-average-hero #averageDescription{font-size:12px}
+.grades-ledger{padding:0;overflow:hidden}
+.grades-ledger>.panel-heading{padding:25px 27px 19px;margin:0}
+.grades-ledger .table-wrap{padding:0 15px 16px}
+.grades-ledger table{border-spacing:0 8px}
+.grades-ledger th{padding:13px 15px;font-size:9px;letter-spacing:1.6px}
+.grades-ledger td{padding:15px;font-size:12px}
+.grades-ledger tbody tr{transition:transform .22s var(--campus-ease),filter .22s}
+.grades-ledger tbody tr:hover{transform:translateX(4px);filter:brightness(1.08)}
+.grades-ledger .grade-badge{display:inline-flex;min-width:42px;justify-content:center;padding:8px 11px;border-radius:11px;font-size:13px}
+.grades-ledger .delete-button{padding:8px 10px;border-radius:9px;background:color-mix(in srgb,#e17f8a 10%,transparent)}
+/* Stundenplan als echtes Planungsboard */
+.timetable-board-v4{
+  padding:0;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent2) 21%,transparent),transparent 43%),
+    linear-gradient(145deg,color-mix(in srgb,var(--surface) 97%,var(--accent)),var(--surface));
+}
+.timetable-board-v4 .timetable-heading{
+  margin:0;padding:27px 29px 21px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%);
+  border-bottom:1px solid var(--campus-line);
+}
+.timetable-board-v4 .timetable-heading h2{font-size:22px}
+.timetable-board-v4 .timetable-scroll{padding:21px 22px 10px}
+.timetable-board-v4 .timetable-grid{
+  min-width:720px;grid-template-columns:58px repeat(5,minmax(112px,1fr));gap:8px;
+}
+.timetable-board-v4 .tt-corner,.timetable-board-v4 .tt-day{
+  min-height:48px;display:grid;place-items:center;border-radius:14px;
+  background:linear-gradient(145deg,var(--surface2),color-mix(in srgb,var(--surface2) 80%,var(--accent)));
+  border:1px solid var(--campus-line);font-size:12px;letter-spacing:.04em;
+}
+.timetable-board-v4 .tt-period{
+  min-height:88px;font-family:'Space Grotesk',sans-serif;font-size:14px;
+  color:var(--muted);border-radius:13px;background:color-mix(in srgb,var(--surface2) 48%,transparent);
+}
+.timetable-board-v4 .tt-slot{
+  position:relative;isolation:isolate;min-height:88px;border-radius:15px;
+  border:1px solid var(--campus-line);background:color-mix(in srgb,var(--bg) 68%,var(--surface2));
+  overflow:hidden;gap:7px;
+  transition:transform .3s var(--campus-ease),box-shadow .3s,border-color .3s,background .3s;
+}
+.timetable-board-v4 .tt-slot:not(.filled)>span{
+  width:25px;height:25px;border:1px dashed color-mix(in srgb,var(--muted) 55%,transparent);
+  border-radius:9px;display:grid;place-items:center;font-size:14px;opacity:.5;
+  transition:transform .3s,opacity .3s,border-color .3s;
+}
+.timetable-board-v4 .tt-slot:not(.filled):hover>span{transform:rotate(90deg) scale(1.15);opacity:1;border-color:var(--accent)}
+.timetable-board-v4 .tt-slot.filled{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--subject-color) 90%,white 4%),color-mix(in srgb,var(--subject-color) 76%,#10182b));
+  border-color:color-mix(in srgb,var(--subject-color) 75%,white);
+  color:white;box-shadow:0 8px 18px color-mix(in srgb,var(--subject-color) 22%,transparent),inset 0 1px 0 #ffffff60;
+}
+.timetable-board-v4 .tt-slot.filled:before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(130deg,#ffffff22,transparent 55%);
+}
+.timetable-board-v4 .tt-slot strong{font-family:'Space Grotesk',sans-serif;font-size:13px;letter-spacing:-.2px}
+.timetable-board-v4 .tt-slot small{font-size:10px;opacity:.86}
+.timetable-board-v4>.small-note{padding:0 27px 20px;margin:0}
+.timetable-control-deck{
+  background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 95%,var(--accent2)),var(--surface));
+  border-color:color-mix(in srgb,var(--accent2) 23%,var(--line));
+}
+.timetable-control-deck>.panel-heading:first-child{padding-bottom:18px;border-bottom:1px solid var(--campus-line)}
+.timetable-control-deck>.panel-heading:nth-child(2){margin-top:22px}
+.timetable-control-deck>.panel-heading h2{font-size:18px}
+.timetable-control-deck .subject-form{gap:14px}
+.timetable-control-deck .subject-chips{gap:10px}
+.timetable-control-deck .subject-chip{
+  min-height:55px;padding:10px 13px;border-radius:14px;
+  background:linear-gradient(120deg,var(--surface2),color-mix(in srgb,var(--surface2) 75%,var(--accent)));
+  transition:transform .25s var(--campus-ease),border-color .25s,box-shadow .25s;
+}
+.timetable-control-deck .subject-chip:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 20px #00000018}
+.timetable-control-deck .timetable-toolbar{
+  padding:16px;border:1px solid var(--campus-line);border-radius:18px;
+  background:color-mix(in srgb,var(--bg) 36%,transparent);
+}
+.timetable-control-deck .mode-switch{background:var(--surface);border:1px solid var(--campus-line)}
+.timetable-control-deck .mode-button{min-height:43px;border-radius:11px}
+.timetable-control-deck .mode-button.active{background:linear-gradient(110deg,var(--accent),var(--accent2));box-shadow:0 6px 16px var(--campus-glow)}
+.timetable-control-deck .teacher-tools{padding:15px;border:1px solid var(--campus-line);border-radius:17px;background:color-mix(in srgb,var(--surface2) 45%,transparent)}
+.timetable-control-deck .teacher-chip{padding:10px 14px}
+.timetable-control-deck .timetable-hint{padding:12px 14px;border-radius:13px;background:color-mix(in srgb,var(--accent) 8%,transparent);border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+/* Alle weiteren Funktionsbereiche bekommen dieselbe Design-Sprache */
+.page-materials .material-card,.page-exams .list-row{
+  position:relative;overflow:hidden;background:linear-gradient(145deg,var(--surface2),var(--surface));
+  border-radius:19px;padding:20px;box-shadow:0 10px 30px #00000018;
+}
+.page-materials .material-card:before,.page-exams .list-row:before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(var(--accent),var(--accent2));opacity:.85;
+}
+.page-materials .material-card h3,.page-exams .list-row strong{font-family:'Space Grotesk',sans-serif;font-size:16px}
+.page-exams .list-stack{gap:12px}
+.page-exams .list-row{padding:18px 20px 18px 24px}
+.page-assistant .assistant-panel,.page-coach .coach-studio{
+  border-radius:28px;border-color:color-mix(in srgb,var(--accent) 25%,var(--line));
+  box-shadow:0 24px 70px #00000030;
+}
+.page-assistant .chat-log,.page-coach .chat-log{scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+.page-assistant .chat-message,.page-coach .chat-message{box-shadow:0 8px 22px #00000016}
+.page-settings .settings-tabs{position:sticky;top:98px;z-index:5;backdrop-filter:blur(14px)}
+@media(max-width:900px){
+  .grades-top-grid{grid-template-columns:1fr}
+  .grade-average-hero{min-height:300px}
+  .timetable-board-v4 .timetable-grid{min-width:680px}
+}
+@media(max-width:720px){
+  .grade-entry-panel .form-grid{grid-template-columns:1fr}
+  .grade-entry-panel .form-grid .primary-button{grid-column:1}
+  .grade-average-hero{min-height:280px;padding:21px}
+  .grade-average-hero .average{font-size:82px;margin:20px 0 12px}
+  .grades-ledger>.panel-heading{padding:20px 18px 14px}
+  .grades-ledger .table-wrap{padding:0 8px 10px}
+  .grades-ledger table{min-width:430px}
+  .timetable-board-v4 .timetable-heading{padding:21px 18px 16px}
+  .timetable-board-v4 .timetable-scroll{padding:15px 12px 8px}
+  .timetable-board-v4 .timetable-grid{min-width:680px;gap:6px;grid-template-columns:48px repeat(5,minmax(112px,1fr))}
+  .timetable-board-v4 .tt-slot,.timetable-board-v4 .tt-period{min-height:78px}
+  .timetable-control-deck>.panel-heading:first-child{padding-bottom:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .timetable-board-v4 .tt-slot,.timetable-control-deck .subject-chip,.grades-ledger tbody tr{transition:none!important}
+}
