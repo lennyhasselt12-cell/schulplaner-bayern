@@ -1456,6 +1456,10 @@ WICHTIGSTE REGEL FÜR DIE SPRACHAUSGABE: Das Feld "text" ist ausschließlich das
       ?"Die sichere KI-Schnittstelle ist vorbereitet. Es fehlt noch die Freigabe und Konfiguration eines passenden KI-Anbieters. Deine vorhandenen Offline-Lernfunktionen funktionieren weiterhin."
       :message;
     status.textContent="Die KI-Verbindung konnte die Frage gerade nicht beantworten.";
+    if(coachStudioActive){
+      const studioStatus=document.getElementById("coachStudioStatus");
+      if(studioStatus)studioStatus.textContent="Die KI konnte gerade nicht antworten: "+message+" Bitte versuche es erneut.";
+    }
   }finally{
     button.disabled=false;
     button.innerHTML='Senden <span>↑</span>';
