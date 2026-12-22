@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
 
     for (const model of models) {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 16000);
+      const timeout = setTimeout(() => controller.abort(), 55000);
       let aiResponse: Response | null = null;
       try {
         aiResponse = await fetch(AI_API_URL, {
