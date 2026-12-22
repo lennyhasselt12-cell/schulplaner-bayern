@@ -51,23 +51,23 @@
         <div class="notice"><span>🔒</span><div><strong>Deine Daten gehören zu deinem Konto.</strong><p>Wenn du angemeldet bist, werden deine Änderungen mit deinem persönlichen Online-Profil synchronisiert.</p></div></div>
       </section>
 
-      <section class="page" id="page-grades">
+      <section class="page page-grades-v4" id="page-grades">
         <div class="page-heading"><div><p class="eyebrow">LEISTUNGEN</p><h1>Deine Noten</h1><p class="muted">Trage deine Noten ein und behalte deinen Schnitt im Blick.</p></div></div>
-        <div class="content-grid">
-          <article class="panel"><h2>Note hinzufügen</h2><form id="gradeForm" class="form-grid"><label>Fach<input id="gradeSubject" required placeholder="z. B. Mathe"></label><label>Note<select id="gradeValue" required><option value="">Auswählen</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Abstufung<select id="gradeModifier"><option value="">Ganze Note</option><option value="+">Plus (+)</option><option value="-">Minus (−)</option></select></label><label>Art<select id="gradeType"><option>Mündlich</option><option>Ex</option><option>Schulaufgabe</option><option>Projekt</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Note speichern</button></form></article>
-          <article class="panel average-panel"><div class="average-heading"><div><p class="eyebrow">DEIN NOTENSCHNITT</p><h2>Durchschnitt nach Fach</h2></div><span class="average-orb" aria-hidden="true">∑</span></div><label class="average-filter-label" for="gradeAverageSubject">Anzeigen für</label><select id="gradeAverageSubject" class="average-filter"><option value="all">Alle Fächer</option></select><div class="average" id="average">—</div><p class="muted" id="averageDescription">Ein einfacher Durchschnitt aller eingetragenen Noten.</p><small>Keine offizielle Zeugnis- oder Abschlussprognose.</small></article>
+        <div class="grades-command-layout"><div class="content-grid grades-top-grid">
+          <article class="panel grade-entry-panel"><div class="grade-panel-kicker"><span class="grade-kicker-icon">✳</span><div><p class="eyebrow">NEUER EINTRAG</p><h2>Note erfassen</h2></div></div><form id="gradeForm" class="form-grid"><label>Fach<input id="gradeSubject" required placeholder="z. B. Mathe"></label><label>Note<select id="gradeValue" required><option value="">Auswählen</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Abstufung<select id="gradeModifier"><option value="">Ganze Note</option><option value="+">Plus (+)</option><option value="-">Minus (−)</option></select></label><label>Art<select id="gradeType"><option>Mündlich</option><option>Ex</option><option>Schulaufgabe</option><option>Projekt</option><option>Sonstiges</option></select></label><button class="primary-button" type="submit">+ Note speichern</button></form></article>
+          <article class="panel average-panel grade-average-hero"><div class="average-heading"><div><p class="eyebrow">DEIN NOTENSCHNITT</p><h2>Durchschnitt nach Fach</h2></div><span class="average-orb" aria-hidden="true">∑</span></div><label class="average-filter-label" for="gradeAverageSubject">Anzeigen für</label><select id="gradeAverageSubject" class="average-filter"><option value="all">Alle Fächer</option></select><div class="average" id="average">—</div><p class="muted" id="averageDescription">Ein einfacher Durchschnitt aller eingetragenen Noten.</p><small>Keine offizielle Zeugnis- oder Abschlussprognose.</small></article>
         </div>
-        <article class="panel table-panel"><div class="panel-heading"><h2>Notenspiegel</h2><span class="count-pill" id="gradeTotal">0 Einträge</span></div><div class="table-wrap"><table><thead><tr><th>Fach</th><th>Note</th><th>Art</th><th></th></tr></thead><tbody id="gradeRows"><tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr></tbody></table></div></article>
+        <article class="panel table-panel grades-ledger"><div class="panel-heading"><div><p class="eyebrow">DEINE LEISTUNGEN</p><h2>Notenübersicht</h2></div><span class="count-pill" id="gradeTotal">0 Einträge</span></div><div class="table-wrap"><table><thead><tr><th>Fach</th><th>Note</th><th>Art</th><th></th></tr></thead><tbody id="gradeRows"><tr><td colspan="4" class="table-empty">Noch keine Noten vorhanden.</td></tr></tbody></table></div></article></div>
       </section>
 
-      <section class="page" id="page-timetable">
+      <section class="page page-timetable-v4" id="page-timetable">
         <div class="page-heading"><div><p class="eyebrow">DEINE WOCHE</p><h1>Stundenplan</h1><p class="muted">Hier siehst du direkt deinen Wochenstundenplan.</p></div></div>
-        <article class="panel timetable-editor timetable-main-panel">
+        <article class="panel timetable-editor timetable-main-panel timetable-board-v4">
           <div class="panel-heading timetable-heading"><div><p class="eyebrow">DEIN WOCHENPLAN</p><h2>Deine Unterrichtsstunden</h2></div><button type="button" class="timetable-options-button" id="clearTimetableButton" aria-label="Stundenplan löschen" title="Stundenplan löschen">⋯</button></div>
           <div class="timetable-scroll"><div id="timetableGrid" class="timetable-grid" aria-label="Wochenstundenplan"></div></div>
           <p class="small-note muted">Tipp: Eine Stunde lange gedrückt halten, um sie zu löschen. Du wirst vorher gefragt.</p>
         </article>
-        <article class="panel timetable-editor timetable-settings-panel">
+        <article class="panel timetable-editor timetable-settings-panel timetable-control-deck">
           <div class="panel-heading"><div><p class="eyebrow">BEARBEITEN</p><h2>Fächer und Lehrkräfte verwalten</h2></div><span class="count-pill">Einstellungen</span></div>
           <div class="panel-heading"><div><p class="eyebrow">FÄCHER</p><h2>Fächer selbst erstellen</h2></div><span class="count-pill">Name & Farbe frei wählbar</span></div>
           <form id="subjectForm" class="subject-form">
