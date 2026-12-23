@@ -2043,3 +2043,79 @@ body{
   .ai-send-button{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.ai-mark,.ai-orbit,.ai-hero:before{animation:none!important}}
+
+
+/* CAMPUS V5 — Tablet / iPad layout correction
+   Tablet navigation stays at the top; only narrow phones use the bottom dock. */
+@media (min-width:721px) and (max-width:1100px){
+  html,body{min-width:0;width:100%;overflow-x:hidden}
+  .app-shell{display:block;min-height:100vh}
+  .sidebar{
+    position:sticky;top:0;z-index:30;
+    width:100%;height:auto;min-height:0;
+    display:grid;grid-template-columns:auto minmax(0,1fr);
+    align-items:center;gap:12px;
+    padding:10px clamp(12px,2.4vw,26px);
+    border:0;border-bottom:1px solid var(--campus-line);
+    border-radius:0;
+  }
+  .sidebar .brand{padding:0;min-width:0;gap:9px}
+  .sidebar .brand-mark{width:38px;height:38px;border-radius:12px;font-size:19px}
+  .sidebar .brand strong{font-size:13px}
+  .sidebar .brand small{font-size:9px}
+  .sidebar nav{
+    display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+    justify-content:stretch;align-items:stretch;gap:4px;
+    min-width:0;overflow:visible;
+  }
+  .sidebar .nav-item{
+    min-width:0;min-height:48px;padding:6px 3px;
+    display:flex;flex-direction:column;justify-content:center;gap:3px;
+    border-radius:10px;font-size:17px;line-height:1;
+    white-space:normal;text-align:center;
+  }
+  .sidebar .nav-item span{
+    display:block;font-size:clamp(8px,1.05vw,10px);
+    line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+  }
+  .sidebar .sidebar-bottom{display:none}
+  .main{
+    width:100%;max-width:1500px;margin:0 auto;
+    padding:0 clamp(14px,2.5vw,30px) 28px;
+  }
+  .topbar{height:58px}
+  .page{padding-top:24px}
+  .dashboard-grid,.content-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grades-top-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grade-entry-panel .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .timetable-board-v4 .timetable-grid{
+    min-width:0!important;width:100%!important;
+    grid-template-columns:clamp(30px,4vw,42px) repeat(5,minmax(0,1fr))!important;
+    gap:4px;
+  }
+  .timetable-board-v4 .tt-slot,.timetable-board-v4 .tt-period{min-height:66px}
+  .timetable-board-v4 .tt-slot{padding:5px 3px}
+  .timetable-board-v4 .tt-slot strong{font-size:clamp(8px,1vw,11px)}
+  .timetable-board-v4 .tt-slot small{font-size:clamp(7px,.85vw,9px)}
+  .ai-workspace{grid-template-columns:minmax(0,1.5fr) minmax(190px,.8fr)}
+  .ai-side-column{display:flex;flex-direction:column;gap:10px}
+}
+@media (min-width:721px) and (max-width:850px){
+  .sidebar{grid-template-columns:1fr;gap:8px;padding:9px 10px}
+  .sidebar .brand{justify-content:center}
+  .sidebar nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .sidebar .nav-item{min-height:46px}
+  .main{padding-left:12px;padding-right:12px}
+  .dashboard-grid,.content-grid,.grades-top-grid{grid-template-columns:minmax(0,1fr)}
+  .ai-workspace{grid-template-columns:minmax(0,1fr)}
+  .ai-side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ai-history-card{grid-row:span 2}
+}
+@media (max-width:720px){
+  .sidebar nav{overflow-x:auto;overflow-y:hidden;justify-content:flex-start}
+  .sidebar .nav-item{flex:1 0 58px;min-width:58px}
+  .main{min-height:calc(100vh - 76px - env(safe-area-inset-bottom))}
+  .page.active{min-height:calc(100vh - 150px - env(safe-area-inset-bottom))}
+  .timetable-board-v4 .timetable-scroll{overflow-x:auto!important;touch-action:pan-x pan-y pinch-zoom}
+  .timetable-board-v4 .timetable-grid{min-width:560px!important}
+}
