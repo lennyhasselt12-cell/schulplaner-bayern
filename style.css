@@ -2166,3 +2166,55 @@ body{
     overflow-wrap:anywhere;
   }
 }
+
+
+/* CAMPUS V5.2 — komplette Schulwoche ohne horizontales Wischen */
+@media(max-width:720px){
+  .timetable-board-v4 .timetable-scroll{
+    width:100%!important;max-width:100%!important;
+    overflow-x:hidden!important;
+    padding-left:2px!important;padding-right:2px!important;
+    touch-action:pan-y pinch-zoom;
+  }
+  .timetable-board-v4 .timetable-grid{
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    grid-template-columns:20px repeat(5,minmax(0,1fr))!important;
+    gap:2px!important;
+  }
+  .timetable-board-v4 .tt-day{
+    min-width:0!important;padding:6px 1px!important;
+    font-size:clamp(7px,2.1vw,9px)!important;
+    white-space:normal;overflow-wrap:anywhere;
+  }
+  .timetable-board-v4 .tt-period{
+    min-width:0!important;min-height:60px!important;
+    font-size:8px!important;
+  }
+  .timetable-board-v4 .tt-slot{
+    min-width:0!important;min-height:60px!important;
+    padding:3px 1px!important;gap:3px!important;
+    overflow:hidden!important;
+  }
+  .timetable-board-v4 .tt-slot strong{
+    font-size:clamp(7px,2.1vw,9px)!important;
+    line-height:1.1!important;
+  }
+  .timetable-board-v4 .tt-slot small{
+    display:block!important;
+    font-size:clamp(6px,1.7vw,7px)!important;
+    line-height:1.05!important;
+    max-width:100%;overflow-wrap:anywhere;
+  }
+}
+@media(min-width:721px) and (max-width:1100px){
+  .timetable-board-v4 .timetable-scroll{
+    overflow-x:hidden!important;max-width:100%!important;
+  }
+  .timetable-board-v4 .timetable-grid{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    grid-template-columns:32px repeat(5,minmax(0,1fr))!important;
+    gap:3px!important;
+  }
+  .timetable-board-v4 .tt-slot{min-width:0!important;padding:4px 2px}
+  .timetable-board-v4 .tt-slot small{font-size:8px!important;overflow-wrap:anywhere}
+}
